@@ -25,10 +25,10 @@ window.CHAPTERS = [
     eyebrow: ['Productos', 'Products'],
     title: ['Cosas que resuelven un problema entero, <em>de punta a punta.</em>', 'Things that solve a whole problem, <em>end to end.</em>'],
     intro: [
-      'Tres son open source y se pueden instalar hoy. Las otras dos corren en producción para equipos chicos, con IA aplicada a un problema concreto y no al revés.',
-      'Three are open source and installable today. The other two run in production for small teams, with AI applied to a concrete problem rather than the other way round.'
+      'Cuatro son open source y se pueden instalar hoy. Las otras dos corren en producción para equipos chicos, con IA aplicada a un problema concreto y no al revés.',
+      'Four are open source and installable today. The other two run in production for small teams, with AI applied to a concrete problem rather than the other way round.'
     ],
-    rows: [['invisi'], ['hand'], ['vault'], ['down'], ['portal']]
+    rows: [['invisi'], ['hand'], ['burmi'], ['vault'], ['down'], ['portal']]
   },
   {
     id: 'madrugada',
@@ -203,8 +203,30 @@ window.PROJECTS = {
     stack: ['Python', 'PySide6', 'Win32 SendInput', 'PyInstaller', 'pytest'],
     facts: [['9', ['fuentes incluidas', 'bundled fonts']], ['1', ['dependencia', 'dependency']]]
   },
+  burmi: {
+    skin: 's-burmi', short: ['Burmidoro', 'Burmidoro'],
+    kind: ['Escritorio · Windows', 'Desktop · Windows'],
+    link: 'https://github.com/nicoopal/Burmidoro',
+    name: ['Burmidoro', 'Burmidoro'],
+    tagline: [
+      '<em>Ora et labora.</em> Un temporizador Pomodoro con estética de catedral gótica: el tiempo es un rosetón de vitral que se enciende pétalo a pétalo, y las campanas marcan el fin de cada bloque.',
+      '<em>Ora et labora.</em> A Pomodoro timer with a Gothic cathedral look: time is a stained-glass rose window that lights up petal by petal, and bells mark the end of each block.'
+    ],
+    how: [
+      'Un único .exe de Windows, sin instalación ni .NET. Cinco métodos de foco, lista de tareas, un Libro de Horas con rachas y calendario, y las horas canónicas del día, del Ángelus a Completas. Las campanas de al lado se sintetizan en tu navegador con la misma receta que usa la app.',
+      'A single Windows .exe, with no installer and no .NET required. Five focus methods, a task list, a Book of Hours with streaks and a calendar, and the canonical hours of the day, from the Angelus to Compline. The bells next to this are synthesised in your browser with the same recipe the app uses.'
+    ],
+    points: [
+      ['<b>Campanas sin grabaciones.</b> Cada campanada suma doce parciales de una campana de iglesia real, incluida la tercera menor que le da su color triste. Cada parcial es un par apenas desafinado, que produce el batido de las campanas de bronce, y todo pasa por una reverberación de nave escrita a mano.', '<b>Bells with no recordings.</b> Each stroke adds up twelve partials of a real church bell, including the minor third that gives it its mournful colour. Each partial is a slightly detuned pair, which produces the warble of bronze bells, and everything goes through a hand-written nave reverb.'],
+      ['<b>Modo silencio que siempre deshace lo que hizo.</b> Durante el foco silencia las demás apps desde el mezclador de Windows, salvo las permitidas. Anota qué silenció en un archivo, así que si la app se cierra de golpe, al volver a abrirla restaura el sonido.', '<b>A silence mode that always undoes itself.</b> During focus it mutes other apps through the Windows volume mixer, except the allowed ones. It writes down what it muted, so if the app crashes, the next launch restores the sound.'],
+      ['<b>El calendario litúrgico, calculado.</b> La fecha de Pascua sale del algoritmo gregoriano de Meeus, y entre Pascua y Pentecostés el Ángelus pasa a ser el Regina Caeli.', '<b>The liturgical calendar, computed.</b> Easter comes from the Meeus Gregorian algorithm, and between Easter and Pentecost the Angelus becomes the Regina Caeli.'],
+      ['<b>Un reloj que no se atrasa.</b> El temporizador mide contra el reloj real en vez de contar ticks, así que una PC ocupada no le roba segundos. El progreso se ve también como un anillo en la bandeja del sistema y sobre el ícono de la barra de tareas.', '<b>A clock that never drifts.</b> The timer measures against wall-clock time instead of counting ticks, so a busy PC cannot steal seconds from it. Progress also shows as a ring in the system tray and on the taskbar icon.']
+    ],
+    stack: ['C#', '.NET 8', 'WPF', 'NAudio', 'Win32', 'GitHub Actions'],
+    facts: [['5', ['métodos de foco', 'focus methods']], ['11', ['horas canónicas', 'canonical hours']], ['1', ['.exe, sin instalar', '.exe, no install']]]
+  },
   vault: {
-    skin: 's-vault', short: ['Pals Vault', 'Pals Vault'],
+    skin: 's-vault', flip: true, short: ['Pals Vault', 'Pals Vault'],
     kind: ['IA aplicada · Privado', 'Applied AI · Private'],
     name: ['Pals Vault', 'Pals Vault'],
     tagline: [
@@ -224,7 +246,7 @@ window.PROJECTS = {
     facts: [['4', ['Cloud Functions', 'Cloud Functions']], ['6', ['tipos de nota', 'note types']], ['$0', ['por mes', 'per month']]]
   },
   down: {
-    skin: 's-down', flip: true, short: ['Pals Downloader', 'Pals Downloader'],
+    skin: 's-down', short: ['Pals Downloader', 'Pals Downloader'],
     kind: ['Web · Auto-hospedado', 'Web · Self-hosted'],
     link: 'https://github.com/nicoopal/pals-downloader',
     name: ['Pals Downloader', 'Pals Downloader'],
@@ -245,7 +267,7 @@ window.PROJECTS = {
     facts: [['$0', ['por mes', 'per month']], ['9', ['endpoints', 'endpoints']], ['454', ['líneas de guía', 'lines of setup guide']]]
   },
   portal: {
-    skin: 's-portal', short: ['Portal legislativo', 'Legislative portal'],
+    skin: 's-portal', flip: true, short: ['Portal legislativo', 'Legislative portal'],
     kind: ['IA aplicada · Privado', 'Applied AI · Private'],
     name: ['Portal de un equipo legislativo', 'A legislative team portal'],
     tagline: [

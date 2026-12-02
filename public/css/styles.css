@@ -199,6 +199,9 @@ canvas { display: block; }
 .s-gantt { --p-bg: #f3ead4; --p-ink: #2a1f0f; --p-soft: #6b5a3f; --p-accent: #9c2a2c; --p-on-accent: #fdfaf0; --p-stage: #fdfaf0; --p-line: #dccfae; --p-font-d: "DM Serif Display", Georgia, serif; --p-radius: 6px; }
 .s-invisi { --p-bg: #14161b; --p-ink: #e7e9ee; --p-soft: #9aa2b4; --p-accent: #7aa2f7; --p-on-accent: #0b1020; --p-stage: #1b1e25; --p-line: #2a2f3a; --p-font-d: var(--f-text); --p-title-w: 600; --p-title-ls: -0.03em; --p-radius: 14px; }
 .s-hand { --p-bg: #fbfbf6; --p-ink: #17203a; --p-soft: #55607c; --p-accent: #1f3fbf; --p-on-accent: #fff; --p-stage: #fff; --p-line: #d8dce6; --p-font-d: var(--f-display); --p-radius: 4px; }
+.s-burmi { --p-bg: radial-gradient(120% 90% at 50% 0%, #2a1216 0%, #140b0c 55%, #0d0809 100%); --p-ink: #efe3c8; --p-soft: #b5a585; --p-accent: #d4a84a; --p-on-accent: #1a1006; --p-stage: #0c0708; --p-line: #3b2a1e; --p-font-d: "Cinzel", "Trajan Pro", Georgia, serif; --p-font-b: var(--f-text); --p-title-w: 500; --p-title-ls: 0.06em; --p-radius: 4px; }
+.s-burmi .tagline { font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(20px, 1.6vw, 24px); line-height: 1.32; }
+.s-burmi .tagline em { color: var(--p-accent); }
 .s-vault { --p-bg: #0d0d10; --p-ink: #ececf1; --p-soft: #9b9ba8; --p-accent: #f59e0b; --p-on-accent: #1a1203; --p-stage: #14141a; --p-line: #25252e; --p-font-d: var(--f-text); --p-title-w: 600; --p-title-ls: -0.035em; --p-radius: 10px; }
 .s-down { --p-bg: linear-gradient(170deg, #b6e8ff 0%, #d8f6ff 45%, #ecffe8 100%); --p-ink: #0c4a63; --p-soft: #2c6a82; --p-accent: #3d9b17; --p-on-accent: #fff; --p-stage: rgba(255, 255, 255, 0.55); --p-line: rgba(255, 255, 255, 0.9); --p-font-d: "Quicksand", var(--f-text); --p-font-b: "Quicksand", var(--f-text); --p-title-w: 700; --p-title-ls: -0.02em; --p-radius: 26px; }
 .s-portal { --p-bg: #f4ede1; --p-ink: #211c14; --p-soft: #655c4c; --p-accent: #b04a2a; --p-on-accent: #fff8ef; --p-stage: #fbf6ec; --p-line: #dcd1bd; --p-font-d: "Newsreader", var(--f-display); --p-title-w: 500; --p-radius: 4px; }
@@ -589,3 +592,10 @@ footer p { max-width: 62ch; }
   .stage { min-height: 0; }
   .vault canvas { height: 320px; }
 }
+
+/* Burmidoro */
+.burmi { min-height: 420px; background: radial-gradient(70% 60% at 50% 45%, #241013 0%, #0c0708 75%); }
+.burmi canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.burmi-bar { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 8px; }
+.burmi-bar .dbtn { font-family: "Cinzel", Georgia, serif; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.burmi-bar .dbtn:not(.solid) { background: rgba(12, 7, 8, 0.7); }

@@ -629,6 +629,123 @@
     return { start() { if (!D) { D = fit(cv); D.x.fillStyle = '#03040c'; D.x.fillRect(0, 0, D.w, D.h); } tk.start(); }, stop() { tk.stop(); if (playing) setPlay(false); } };
   };
 
+  /* ───────── Burmidoro: rosetón + campanas sintetizadas ───────── */
+  NOTES.burmi = ['Un minuto dura medio segundo. Las campanas se sintetizan en tu navegador', 'A minute lasts half a second. The bells are synthesised in your browser'];
+  DEMOS.burmi = (el) => {
+    el.classList.add('burmi');
+    el.innerHTML = `<canvas role="img" aria-label="${tx('Rosetón de vitral que se enciende con el tiempo', 'Stained-glass rose window that lights up over time')}"></canvas>
+      <div class="burmi-bar"><button type="button" class="dbtn" data-act="pause"></button><button type="button" class="dbtn solid" data-act="bell">${T('Tocar la campana', 'Ring the bell')}</button></div>`;
+    const cv = el.querySelector('canvas'), bPause = el.querySelector('[data-act="pause"]'), bBell = el.querySelector('[data-act="bell"]');
+    const WORK = 12500, REST = 2500, PETALS = 12;   // 25 y 5 minutos a medio segundo por minuto
+    let D = null, phase = 'work', elapsed = RM ? WORK * 0.4 : 0, paused = false, sound = false;
+    const setPauseLabel = () => { bPause.innerHTML = paused ? T('Seguir', 'Resume') : T('Pausa', 'Pause'); };
+    setPauseLabel(); if (RM) bPause.hidden = true;
+
+    /* Parciales de una campana de iglesia, relativos al "hum": [razón, amplitud, caída] (los mismos de la app) */
+    const PARTIALS = [[0.5, .10, 1.10], [1, .55, 1], [2, .50, .70], [2.4, .45, .55], [3, .22, .40], [4, .65, .42], [5.03, .18, .22], [5.35, .14, .18], [6.02, .16, .15], [8.04, .11, .09], [10.7, .06, .05], [13.4, .04, .035]];
+    let ac = null, bus = null;
+    function boot() {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const len = ac.sampleRate * 3.5, imp = ac.createBuffer(2, len, ac.sampleRate);           // nave: impulso generado en código
+      for (let c = 0; c < 2; c++) { const d = imp.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+      const conv = ac.createConvolver(); conv.buffer = imp;
+      const dry = ac.createGain(), wet = ac.createGain(), lim = ac.createDynamicsCompressor(); dry.gain.value = 0.65; wet.gain.value = 0.35;
+      bus = ac.createGain(); bus.gain.value = 0.5; bus.connect(dry); bus.connect(conv); conv.connect(wet); dry.connect(lim); wet.connect(lim); lim.connect(ac.destination);
+    }
+    function strike(t, hum, decay, gain, pan) {
+      let out = bus;
+      if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(bus); out = p; }
+      for (const [ratio, amp, dec] of PARTIALS) {
+        const f = hum * ratio; if (f > 16000) continue;
+        const tau = decay * dec, beat = (0.2 + Math.random() * 1.4) * (Math.random() < 0.5 ? -1 : 1);
+        [[f, 0.6], [f + beat, 0.4]].forEach(([fr, mix]) => {                                       // doblete desafinado: el batido del bronce
+          const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = fr;
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp * mix * gain, t + 0.002); g.gain.setTargetAtTime(0, t + 0.002, tau);
+          o.connect(g); g.connect(out); o.start(t); o.stop(t + tau * 7);
+        });
+      }
+      const n = Math.round(ac.sampleRate * 0.025), nb = ac.createBuffer(1, n, ac.sampleRate), d = nb.getChannelData(0);   // el golpe del badajo
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.004)) * 0.35;
+      const src = ac.createBufferSource(), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800; src.buffer = nb;
+      const sg = ac.createGain(); sg.gain.value = gain; src.connect(hp); hp.connect(sg); sg.connect(out); src.start(t);
+    }
+    const note = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    function toll() { const t = ac.currentTime + 0.05; for (let i = 0; i < 3; i++) strike(t + i * 2.1, 98, 3.2, 0.42, i % 2 ? 0.1 : -0.1); }
+    function carillon(up) { const t = ac.currentTime + 0.05, ns = up ? [67, 72, 76, 79] : [79, 76, 72, 67]; ns.forEach((m, i) => strike(t + i * 0.62, note(m) / 2, 1.6, 0.36, -0.3 + 0.2 * i)); }
+
+    bBell.addEventListener('click', () => { if (!ac) boot(); ac.resume(); sound = true; toll(); });
+    bPause.addEventListener('click', () => { paused = !paused; setPauseLabel(); });
+
+    const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    function candle(x, cx0, base, t) {
+      const fl = 1 + Math.sin(t / 90 + cx0) * 0.06 + Math.sin(t / 37 + cx0 * 3) * 0.05, fy = base - 64;
+      const halo = x.createRadialGradient(cx0, fy, 0, cx0, fy, 60 * fl); halo.addColorStop(0, 'rgba(255,190,100,0.22)'); halo.addColorStop(1, 'rgba(255,190,100,0)');
+      x.fillStyle = halo; x.fillRect(cx0 - 70, fy - 70, 140, 140);
+      const wax = x.createLinearGradient(cx0 - 6, 0, cx0 + 6, 0); wax.addColorStop(0, '#cfc3a6'); wax.addColorStop(0.5, '#f4ecd8'); wax.addColorStop(1, '#bfb291');
+      x.fillStyle = wax; x.fillRect(cx0 - 6, fy + 8, 12, 56); x.fillStyle = '#b8913f'; x.fillRect(cx0 - 11, base, 22, 3); x.fillRect(cx0 - 4, base - 2, 8, 3);
+      x.save(); x.translate(cx0 + Math.sin(t / 140 + cx0) * 0.8, fy + 6); x.scale(1, fl);
+      const fg = x.createRadialGradient(0, -4, 0, 0, -4, 10); fg.addColorStop(0, '#fff6d8'); fg.addColorStop(0.45, '#ffc35a'); fg.addColorStop(1, 'rgba(255,120,30,0)');
+      x.fillStyle = fg; x.beginPath(); x.moveTo(0, -18); x.quadraticCurveTo(7, -4, 0, 2); x.quadraticCurveTo(-7, -4, 0, -18); x.fill(); x.restore();
+    }
+    function draw(t) {
+      const { x, w, h } = D; x.clearRect(0, 0, w, h);
+      const top = 30, bottom = 62, cx = w / 2, cy = top + (h - top - bottom) / 2, R = Math.max(40, Math.min(w * 0.4, (h - top - bottom) / 2 - 8));
+      const dur = phase === 'work' ? WORK : REST, p = Math.min(1, elapsed / dur), lit = phase === 'work' ? p * PETALS : PETALS;
+      const glass = phase === 'work' ? ['214,40,60', '110,12,28'] : ['226,170,70', '120,74,18'];
+      if (w > 440) { candle(x, w * 0.1, cy + R * 0.85, t); candle(x, w * 0.9, cy + R * 0.85, t + 400); }
+      x.textAlign = 'center'; x.textBaseline = 'middle'; if ('letterSpacing' in x) x.letterSpacing = '3px';
+      x.fillStyle = 'rgba(212,168,74,0.6)'; x.font = '500 10.5px Cinzel, Georgia, serif'; x.fillText('ORA  ✠  ET  ✠  LABORA', cx, top - 12);
+      x.fillStyle = '#140a0c'; x.beginPath(); x.arc(cx, cy, R * 0.97, 0, 7); x.fill();
+      x.strokeStyle = 'rgba(184,145,63,0.55)'; x.lineWidth = 1.3; x.beginPath(); x.arc(cx, cy, R * 0.97, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, cy, R * 0.9, 0, 7); x.stroke();
+      x.strokeStyle = 'rgba(184,145,63,0.18)'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, R * 1.05, 0, 7); x.stroke();
+      x.save(); x.strokeStyle = '#d4a84a'; x.lineCap = 'round'; x.shadowColor = 'rgba(212,168,74,0.8)'; x.shadowBlur = 8;
+      x.beginPath(); x.arc(cx, cy, R * 1.05, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); x.stroke(); x.restore();
+      const step = Math.PI * 2 / PETALS, r0 = R * 0.4, r1 = R * 0.86, hw = step * 0.36;
+      for (let i = 0; i < PETALS; i++) {
+        const a = -Math.PI / 2 + i * step, L = Math.max(0, Math.min(1, lit - i)), P = (r, k) => polar(cx, cy, r, a + hw * k);
+        x.beginPath(); x.moveTo(...P(r0, -0.8)); x.lineTo(...P(r1 * 0.74, -1));                   // arco ojival: termina en punta hacia afuera
+        x.quadraticCurveTo(...P(r1 * 0.93, -1.02), ...P(r1, 0)); x.quadraticCurveTo(...P(r1 * 0.93, 1.02), ...P(r1 * 0.74, 1));
+        x.lineTo(...P(r0, 0.8)); x.quadraticCurveTo(...P(r0 * 0.94, 0), ...P(r0, -0.8)); x.closePath();
+        x.fillStyle = '#2a0c12'; x.fill();
+        if (L > 0) {
+          const [gx, gy] = polar(cx, cy, R * 0.66, a), g = x.createRadialGradient(gx, gy, 0, gx, gy, R * 0.32);
+          g.addColorStop(0, `rgba(${glass[0]},${L})`); g.addColorStop(1, `rgba(${glass[1]},${L})`);
+          x.save(); x.shadowColor = `rgba(${glass[0]},${0.7 * L})`; x.shadowBlur = 14 * L; x.fillStyle = g; x.fill(); x.restore();
+        }
+        x.strokeStyle = '#b8913f'; x.lineWidth = 1.4; x.stroke();
+        const [lx, ly] = polar(cx, cy, R * 0.68, a); x.beginPath(); x.arc(lx, ly, R * 0.045, 0, 7);
+        x.fillStyle = L >= 1 ? '#e9c46a' : '#1a0a0d'; x.fill(); x.strokeStyle = 'rgba(184,145,63,0.8)'; x.lineWidth = 1; x.stroke();
+        const [ox, oy] = polar(cx, cy, R * 0.86, a + step / 2), on = lit >= i + 2 || (phase !== 'work');   // óculo: se enciende cuando sus dos vecinos están completos
+        x.beginPath(); x.arc(ox, oy, R * 0.05, 0, 7); x.save(); if (on) { x.shadowColor = 'rgba(233,196,106,0.9)'; x.shadowBlur = 10; }
+        x.fillStyle = on ? '#e9c46a' : '#1a0a0d'; x.fill(); x.restore(); x.strokeStyle = 'rgba(184,145,63,0.7)'; x.lineWidth = 1; x.stroke();
+      }
+      const mg = x.createRadialGradient(cx, cy - r0 * 0.3, 0, cx, cy, r0 * 0.9); mg.addColorStop(0, '#22100f'); mg.addColorStop(1, '#0c0708');
+      x.fillStyle = mg; x.beginPath(); x.arc(cx, cy, r0 * 0.88, 0, 7); x.fill(); x.strokeStyle = '#b8913f'; x.lineWidth = 1.6; x.stroke();
+      const mins = (phase === 'work' ? 25 : 5) * (1 - p), mm = Math.floor(mins), ss = Math.floor((mins - mm) * 60);
+      if ('letterSpacing' in x) x.letterSpacing = '0px';
+      x.fillStyle = '#efe3c8'; x.font = `500 ${Math.round(R * 0.22)}px "Cormorant Garamond", Georgia, serif`; x.fillText(`${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, cx, cy - R * 0.02);
+      if ('letterSpacing' in x) x.letterSpacing = '3px';
+      x.fillStyle = phase === 'work' ? '#d0384c' : '#e2aa46'; x.font = `600 ${Math.max(9, Math.round(R * 0.06))}px Cinzel, Georgia, serif`;
+      x.fillText(phase === 'work' ? 'LABORA' : 'REQUIESCE', cx, cy + R * 0.14);
+      if ('letterSpacing' in x) x.letterSpacing = '0px';
+    }
+    const tk = ticker((t, dt) => {
+      if (!paused) {
+        elapsed += dt;
+        const dur = phase === 'work' ? WORK : REST;
+        if (elapsed >= dur + 700) {                                    // pausa breve con el rosetón completo, y campana
+          phase = phase === 'work' ? 'rest' : 'work'; elapsed = 0;
+          if (sound && ac) carillon(phase === 'work');
+        }
+      }
+      draw(t);
+    });
+    window.addEventListener('resize', () => { if (D) { D = fit(cv); draw(performance.now()); } });
+    const paint = () => { if (D) draw(performance.now()); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+    return { start() { if (!D) D = fit(cv); if (RM) paint(); else tk.start(); }, stop() { tk.stop(); } };
+  };
+
   /* ───────── Portal retro ───────── */
   NOTES.iee = ['Mejor visto en 800×600', 'Best viewed at 800×600'];
   DEMOS.iee = (el) => {
