@@ -102,7 +102,7 @@
   /* ───── Hero: la frase se escribe sola, trazo a trazo ───── */
   const hw = $('#heroWrite');
   if (hw && window.makeWriter) {
-    const w = window.makeWriter(hw, () => (document.documentElement.lang === 'en' ? '18 projects. 14 private. All explained.' : '18 proyectos. 14 privados. Todos explicados.'), { color: '#d6ff3f', cursor: '#ece6da', cursorEdge: '#0d0c0a', max: 96, pad: 6, speed: 620, lw: 0.05 });
+    const w = window.makeWriter(hw, () => (document.documentElement.lang === 'en' ? '20 projects. 16 private. All explained.' : '20 proyectos. 16 privados. Todos explicados.'), { color: '#d6ff3f', cursor: '#ece6da', cursorEdge: '#0d0c0a', max: 96, pad: 6, speed: 620, lw: 0.05 });
     const go = () => setTimeout(() => w.start(), 500);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
   }

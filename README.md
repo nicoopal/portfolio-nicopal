@@ -1,6 +1,6 @@
 # portfolio-nicopal
 
-Portfolio de Nicolás Palermo: 18 proyectos (14 privados) contados por dentro, con miniaturas interactivas dibujadas por código.
+Portfolio de Nicolás Palermo: 20 proyectos (16 privados) contados por dentro, con miniaturas interactivas dibujadas por código.
 
 - **Sitio:** https://portfolio-nicopal.web.app
 - **Repo:** https://github.com/nicoopal/portfolio-nicopal
@@ -14,8 +14,8 @@ Cuatro capítulos, más una tarjeta breve con tres proyectos extra.
 | Capítulo | Proyectos |
 |---|---|
 | El origen | Pals Toolkit, el primer proyecto hecho con IA |
-| En el trabajo | Separador por región, Conciliador de prepagos, Control de lotes de pago, Asignador de guías, Tablero de salidas |
-| Productos | Invisipal, Handpal, Burmidoro, Pals Vault, Pals Downloader, Portal de un equipo legislativo |
+| En el trabajo | Separador por región, Conciliador de prepagos, Control de lotes de pago, Comparador de costos año a año, Asignador de guías, Tablero de salidas |
+| Productos | Invisipal, Handpal, Burmidoro, Pals Vault, Pals Downloader, Portal de un equipo legislativo, Bitácora de trabajo |
 | De madrugada | Zappinglate, Libro para colorear, Estudio de moda, Pals Music, murmur, Portal retro para amigos |
 | Y también | Comparador de precios del hogar, Calendario de prepagos, Libro de memorias familiar |
 

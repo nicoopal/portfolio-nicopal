@@ -18,17 +18,17 @@ window.CHAPTERS = [
       'Herramientas internas para equipos de cuentas a pagar y de operaciones de viajes. Las restricciones eran reales: PCs corporativas sin permisos de administrador, sin servidores, sin Node. Los nombres de empresa, de sistemas y los datos quedaron afuera a propósito.',
       'Internal tools for accounts payable and travel operations teams. The constraints were real: locked-down corporate PCs, no servers, no Node. Company names, system names and data are left out on purpose.'
     ],
-    rows: [['split'], ['conc'], ['batch'], ['sched', 'gantt']]
+    rows: [['split'], ['conc'], ['batch'], ['yoy'], ['sched', 'gantt']]
   },
   {
     id: 'productos',
     eyebrow: ['Productos', 'Products'],
     title: ['Cosas que resuelven un problema entero, <em>de punta a punta.</em>', 'Things that solve a whole problem, <em>end to end.</em>'],
     intro: [
-      'Cuatro son open source y se pueden instalar hoy. Las otras dos corren en producción para equipos chicos, con IA aplicada a un problema concreto y no al revés.',
-      'Four are open source and installable today. The other two run in production for small teams, with AI applied to a concrete problem rather than the other way round.'
+      'Cuatro son open source y se pueden instalar hoy. Los otros tres se usan todos los días: dos aplican IA a un problema concreto y no al revés, y uno lo armé a pedido de alguien que necesitaba llevar sus horas.',
+      'Four are open source and installable today. The other three are used every day: two apply AI to a concrete problem rather than the other way round, and one I built for someone who needed to keep track of their hours.'
     ],
-    rows: [['invisi'], ['hand'], ['burmi'], ['vault'], ['down'], ['portal']]
+    rows: [['invisi'], ['hand'], ['burmi'], ['vault'], ['down'], ['portal'], ['bita']]
   },
   {
     id: 'madrugada',
@@ -125,6 +125,27 @@ window.PROJECTS = {
     ],
     stack: ['PowerShell', 'SQL · ODBC', 'React', 'SheetJS', 'Excel LET/LAMBDA'],
     facts: [['24', ['reglas de validación', 'validation rules']], ['34', ['bloques de fórmula en la versión Excel', 'formula blocks in the Excel version']], ['~20', ['puestos de trabajo', 'workstations']]]
+  },
+  yoy: {
+    skin: 's-yoy', short: ['Comparador año a año', 'Year-over-year'],
+    kind: ['Operaciones · Privado', 'Operations · Private'],
+    name: ['Comparador de costos año a año', 'Year-over-year cost comparer'],
+    tagline: [
+      'Las tarifas de hoteles y los servicios de cada producto, de hasta tres años lado a lado: qué subió, qué bajó, qué apareció y qué falta contratar. Todo en una sola página, en medio minuto.',
+      'Every product\'s hotel rates and services, for up to three years side by side: what went up, what went down, what is new and what still needs a contract. All on one page, in half a minute.'
+    ],
+    how: [
+      'Doble clic, se escriben los productos y los años, y en 15 a 30 segundos sale un único HTML que se puede mandar por mail. Un script de PowerShell consulta tres sistemas con el usuario de Windows, solo para leer, y la página filtra, compara y exporta a CSV, en español o en inglés.',
+      'Double-click, type the products and the years, and in 15 to 30 seconds out comes a single HTML file you can email. A PowerShell script queries three systems with the Windows login, read-only, and the page filters, compares and exports to CSV, in English or Spanish.'
+    ],
+    points: [
+      ['<b>La tarifa vigente el día que llega el grupo.</b> Para cada estadía busca la temporada del contrato que cubre la fecha de llegada; si dos temporadas se pisan, gana la más específica. El promedio del año se pondera por estadías, y las que no caen en ninguna temporada quedan marcadas como "sin tarifa": así aparecen los huecos del contrato antes de que alguien viaje.', '<b>The rate in force on the day the group arrives.</b> For each stay it finds the contract season covering the arrival date; if two seasons overlap, the more specific one wins. The yearly average is weighted by stays, and stays that fall in no season are flagged "no rate": contract gaps show up before anyone travels.'],
+      ['<b>Tres sistemas, una página, cero contraseñas.</b> Costos y hoteles salen de la base central por ODBC, los nombres de proveedores del ERP y el estado de cada contrato de otra aplicación en SQL Server, todo con el login de Windows. Si una fuente secundaria no responde, la página se arma igual y avisa qué falta.', '<b>Three systems, one page, zero passwords.</b> Costs and hotels come from the core database over ODBC, vendor names from the ERP and each contract\'s status from another application on SQL Server, all with the Windows login. If a secondary source is down, the page is built anyway and says what is missing.'],
+      ['<b>Comparar lo que es comparable.</b> Un servicio es producto, proveedor, tipo, categoría, unidad y moneda; si tiene varias líneas muestra mínimo y máximo y compara el promedio por línea. Los proveedores comodín se separan por hotel, y los totales solo suman una moneda: nada se convierte en silencio.', '<b>Compare what is comparable.</b> A service is product, vendor, type, category, unit and currency; when it has several lines it shows the min and max and compares the average per line. Placeholder vendors are split by hotel, and totals only add one currency: nothing is converted silently.'],
+      ['<b>Un archivo que viaja solo.</b> Los datos van como JSON dentro del propio HTML, con el logo embebido. Ese JSON lo arma un fragmento de C# compilado al vuelo: en PowerShell puro tardaba más de 45 segundos. Se escribe primero a un temporal y después se renombra, así nunca queda una página a medias.', '<b>A file that travels on its own.</b> The data ships as JSON inside the HTML itself, with the logo embedded. That JSON is built by a C# snippet compiled on the fly: in pure PowerShell it took over 45 seconds. It is written to a temp file first and then renamed, so a half-written page is never left behind.']
+    ],
+    stack: ['PowerShell', 'SQL · ODBC', 'SQL Server', 'C# (Add-Type)', 'JavaScript', 'HTML autocontenido'],
+    facts: [['3', ['años lado a lado', 'years side by side']], ['3', ['sistemas cruzados', 'systems joined']], [['15–30 s', '15–30 s'], ['por reporte', 'per report']]]
   },
   sched: {
     skin: 's-sched', half: true, short: ['Asignador de guías', 'Guide scheduler'],
@@ -286,6 +307,27 @@ window.PROJECTS = {
     ],
     stack: ['JavaScript', 'Firebase Auth', 'Firestore', 'Storage', 'Cloud Functions', 'Gemini 2.5 Flash'],
     facts: [['4', ['niveles de permiso', 'permission levels']], ['13', ['informes publicados', 'reports published']], ['2', ['Cloud Functions', 'Cloud Functions']]]
+  },
+  bita: {
+    skin: 's-bita', short: ['Bitácora de trabajo', 'Work logbook'],
+    kind: ['Pedido a medida · Privado', 'Commissioned · Private'],
+    name: ['Bitácora de trabajo', 'Work logbook'],
+    tagline: [
+      'Las horas se anotan en una planilla compartida, una línea por tarea con un comentario libre. La bitácora las convierte en un tablero que entiende de qué se habló: qué temas se repiten, cuáles siguen abiertos y adónde se fue el tiempo.',
+      'Hours go into a shared spreadsheet, one line per task with a free-text comment. The logbook turns them into a dashboard that understands what was said: which topics keep coming back, which are still open and where the time went.'
+    ],
+    how: [
+      'Alguien me pidió una forma simple de llevar su registro de horas. La carga sigue siendo la planilla de siempre, sin aprender nada nuevo; del otro lado hay ocho vistas: pulso del período, diario, frentes, áreas, un mapa, palabras, el registro con su control de calidad y un informe mensual para imprimir.',
+      'Someone asked me for a simple way to keep a record of their hours. Entry is still the same old spreadsheet, nothing new to learn; on the other side there are eight views: the period\'s pulse, a diary, work fronts, areas, a map, words, the full log with its quality checks and a printable monthly report.'
+    ],
+    points: [
+      ['<b>Frentes de trabajo que aparecen solos.</b> De los comentarios libres saca palabras y pares de palabras con contenido, personas y domicilios. Un tema se vuelve frente cuando aparece en al menos 4 registros y 3 días distintos; dos frentes que comparten el 80% de sus registros se fusionan. Cada uno tiene inicio, horas y estado: activo, en pausa o cerrado según los días sin novedades.', '<b>Work fronts that surface on their own.</b> From the free-text comments it pulls content words and word pairs, people and street addresses. A topic becomes a front once it shows up in at least 4 entries on 3 different days; two fronts sharing 80% of their entries are merged. Each one has a start, hours and a status: active, paused or closed depending on the days without news.'],
+      ['<b>Un resumen escrito, no solo gráficos.</b> Cada período arranca con frases armadas a partir de los datos: cuánto se trabajó contra el período anterior, qué área creció, el día más intenso, los frentes nuevos y los días hábiles sin carga.', '<b>A written summary, not just charts.</b> Every period opens with sentences built from the data: how much was worked against the previous period, which area grew, the busiest day, new fronts and working days with no entries.'],
+      ['<b>Los domicilios se vuelven un mapa.</b> Reconoce las calles del pueblo aunque estén mal escritas y ubica cada dirección mencionada en un mapa, con todo lo que se hizo en cada lugar.', '<b>Addresses become a map.</b> It recognises the town\'s streets even when misspelled and pins every address mentioned on a map, with everything done at each place.'],
+      ['<b>La planilla se audita sola.</b> Fechas u horas inválidas, filas sin área, días con más de 10 horas y posibles duplicados quedan señalados con su número de fila. Si Google no responde, muestra la última copia guardada y lo avisa. El acceso es con cuenta de Google y una lista cerrada de usuarios.', '<b>The spreadsheet audits itself.</b> Invalid dates or hours, rows with no area, days over 10 hours and likely duplicates are flagged with their row number. If Google is down, it shows the last saved copy and says so. Access is by Google account against a closed list of users.']
+    ],
+    stack: ['JavaScript (módulos ES)', 'D3', 'Leaflet', 'Google Sheets', 'Firebase Auth', 'Firebase Hosting'],
+    facts: [['8', ['vistas', 'views']], ['1', ['planilla como base de datos', 'spreadsheet as the database']], ['0', ['servidores propios', 'servers of its own']]]
   },
   zap: {
     skin: 's-zap', short: ['Zappinglate', 'Zappinglate'],

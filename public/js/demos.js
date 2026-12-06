@@ -246,6 +246,101 @@
     return { start: run, stop() { q.clear(); } };
   };
 
+  /* ───────── Comparador año a año ───────── */
+  NOTES.yoy = FAKE;
+  DEMOS.yoy = (el) => {
+    const Y = [2026, 2027, 2028];
+    // hotel, producto, tarifas doble por noche (null = no se usa ese año, 'nr' = estadías sin tarifa), estadías
+    const H = [
+      ['Hotel Mirador', 'Andes', [142, 149, 158], [24, 26, 26]],
+      ['Posada del Lago', 'Andes', [118, 118, 124], [18, 20, 20]],
+      ['Lodge Río Claro', 'Selva', [205, 196, 196], [12, 12, 14]],
+      ['Casa Colonial', 'Costa', [96, null, null], [16, 0, 0]],
+      ['Gran Hotel Plaza', 'Costa', [null, 171, 179], [0, 16, 18]],
+      ['Eco Lodge Bosque', 'Selva', [88, 92, 'nr'], [10, 10, 10]],
+      ['Hostería Patio Azul', 'Andes', [77, 77, 77], [14, 14, 14]]
+    ];
+    // servicio, proveedor, unidad, montos USD, estado del contrato por año
+    const S = [
+      [['Cena de bienvenida', 'Welcome dinner'], 'Bodega del Valle', 'P', [38, 41, 41], ['CA', 'CA', 'CN']],
+      [['Guía local, día completo', 'Local guide, full day'], 'Guías del Sur', 'G', [260, 275, 290], ['CA', 'CA', 'A']],
+      [['Traslado aeropuerto', 'Airport transfer'], 'Transporte Sur', 'C', [180, 180, 195], ['CA', 'CN', 'CN']],
+      [['Clase de cocina', 'Cooking class'], 'Casa Anfitriona', 'P', [null, 32, 34], ['', 'A', 'A']],
+      [['Entrada al museo', 'Museum ticket'], 'Museo Regional', 'P', [15, 15, null], ['CA', 'CA', '']],
+      [['Paseo en lancha', 'Boat ride'], 'Lanchas del Delta', 'G', [420, 395, 395], ['CA', 'CA', 'CA']],
+      [['Almuerzo en estancia', 'Lunch at a ranch'], 'Estancia La Loma', 'P', [29, 29, 29], ['CA', 'CA', 'CA']]
+    ];
+    const CS = { CA: ['Aprobado', 'Approved'], CN: ['Contratado, sin aprobar', 'Contracted, not approved'], A: ['Supuesto', 'Assumption'] };
+    const PER = { P: ['por persona', 'per person'], G: ['por grupo', 'per group'], C: ['por vehículo', 'per coach'] };
+    const ST = { up: ['Sube', 'Increase'], down: ['Baja', 'Decrease'], same: ['Sin cambio', 'No change'], nw: ['Nuevo', 'New'], gone: ['Quitado', 'Removed'], nc: ['No comparable', 'Not comparable'], na: ['—', '—'] };
+    const PAIRS = [[0, 2], [0, 1], [1, 2]];
+    let tab = 'h', pair = 0, only = false, auto = true; const q = seq();
+    const loc = () => (isEn() ? 'en-US' : 'es-AR');
+    const money = (n) => n.toLocaleString(loc(), { maximumFractionDigits: 0 });
+    const pct = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toLocaleString(loc(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + '%';
+    const num = (v) => typeof v === 'number';
+    function status(a, b) {
+      if (a == null && b == null) return 'na';
+      if (a == null) return 'nw';
+      if (b == null) return 'gone';
+      if (!num(a) || !num(b)) return 'nc';
+      return b > a ? 'up' : b < a ? 'down' : 'same';
+    }
+    function cell(v, prev, i, extra) {
+      if (v == null) return `<td class="y${i} nil">·</td>`;
+      if (!num(v)) return `<td class="y${i}"><b class="nr">${tx('sin tarifa', 'no rate')}</b></td>`;
+      const d = num(prev) ? `<small class="${v > prev ? 'up' : v < prev ? 'down' : ''}">${pct(((v - prev) / prev) * 100)}</small>` : '<small>&nbsp;</small>';
+      return `<td class="y${i}"><b class="tnum">${money(v)}</b>${d}${extra || ''}</td>`;
+    }
+    function rows() {
+      const [a, b] = PAIRS[pair];
+      const src = tab === 'h' ? H.map((h) => ({ name: h[0], sub: h[1], v: h[2], k: h[3] })) : S.map((x) => ({ name: tx(x[0][0], x[0][1]), sub: x[1] + ' · ' + tx(PER[x[2]][0], PER[x[2]][1]), v: x[3], cs: x[4] }));
+      return src.map((r) => ({ ...r, st: status(r.v[a], r.v[b]), d: num(r.v[a]) && num(r.v[b]) ? ((r.v[b] - r.v[a]) / r.v[a]) * 100 : null }))
+        .filter((r) => !only || !['same', 'na'].includes(r.st));
+    }
+    function kpis(all) {
+      const [a, b] = PAIRS[pair];
+      const n = (s) => all.filter((r) => r.st === s).length;
+      if (tab === 'h') {
+        let w = 0, sum = 0, nr = 0;
+        H.forEach((h) => { const x = h[2][a], y = h[2][b]; if (num(x) && num(y)) { w += h[3][b]; sum += ((y - x) / x) * 100 * h[3][b]; } if (h[2][b] === 'nr') nr += h[3][b]; });
+        return [[H.filter((h) => h[2][b] != null).length, tx('hoteles en ', 'hotels in ') + Y[b]], [pct(w ? sum / w : 0), tx('tarifa doble, ponderada', 'double rate, weighted')], [n('nw') + ' / ' + n('gone'), tx('nuevos / quitados', 'new / removed')], [nr, tx('estadías sin tarifa', 'stays with no rate')]];
+      }
+      const tot = (i) => S.reduce((t, x) => t + (num(x[3][i]) ? x[3][i] : 0), 0);
+      return [[S.filter((x) => x[3][b] != null).length, tx('servicios en ', 'services in ') + Y[b]], [pct(((tot(b) - tot(a)) / tot(a)) * 100), 'USD ' + Y[a] + ' → ' + Y[b]], [n('nw') + ' / ' + n('gone'), tx('nuevos / quitados', 'new / removed')], [n('up') + n('down'), tx('con cambio de monto', 'with an amount change')]];
+    }
+    function render() {
+      const [a, b] = PAIRS[pair];
+      const all = (() => { const o = only; only = false; const r = rows(); only = o; return r; })();
+      const list = rows();
+      el.innerHTML = `<div class="yoy ${'p' + a + b}">
+        <div class="yoy-top">
+          <div class="yoy-tabs" role="tablist">${[['h', 'Hoteles', 'Hotels'], ['s', 'Servicios', 'Services']].map(([k, es, en]) => `<button type="button" role="tab" aria-selected="${tab === k}" data-tab="${k}">${tx(es, en)}</button>`).join('')}</div>
+          <div class="yoy-pairs"><span>${tx('Comparar', 'Compare')}</span>${PAIRS.map((p, i) => `<button type="button" data-pair="${i}" aria-pressed="${i === pair}">${String(Y[p[0]]).slice(2)} → ${String(Y[p[1]]).slice(2)}</button>`).join('')}</div>
+        </div>
+        <div class="yoy-kpis">${kpis(all).map((k) => `<div><b class="tnum">${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
+        <div class="yoy-scroll"><table>
+          <thead><tr><th>${tab === 'h' ? tx('Hotel · producto', 'Hotel · product') : tx('Servicio · proveedor', 'Service · vendor')}</th>${Y.map((y, i) => `<th class="y${i}${i === a || i === b ? ' on' : ''}"><i></i>${y}</th>`).join('')}<th>Δ</th><th>${tx('Estado', 'Status')}</th></tr></thead>
+          <tbody>${list.map((r) => `<tr class="st-${r.st}"><td class="nm"><b>${r.name}</b><small>${r.sub}</small></td>${r.v.map((v, i) => cell(v, i ? r.v[i - 1] : null, i, tab === 's' && r.cs[i] ? `<em class="cs cs-${r.cs[i]}" title="${tx(CS[r.cs[i]][0], CS[r.cs[i]][1])}">${r.cs[i]}</em>` : '')).join('')}<td class="dl tnum">${r.d == null ? '·' : pct(r.d)}</td><td><span class="st">${tx(ST[r.st][0], ST[r.st][1])}</span></td></tr>`).join('') || `<tr><td colspan="6" class="empty">${tx('Sin cambios entre estos años', 'No changes between these years')}</td></tr>`}</tbody>
+        </table></div>
+        <div class="yoy-foot">
+          <label><input type="checkbox" ${only ? 'checked' : ''}> ${tx('Solo cambios', 'Only changes')}</label>
+          <span>${tab === 'h' ? tx('Tarifa doble por noche, USD', 'Double rate per night, USD') : 'CA · CN · A = ' + tx('estado del contrato', 'contract status')}</span>
+        </div></div>`;
+    }
+    function user() { auto = false; q.clear(); }
+    el.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-tab]'), p = e.target.closest('[data-pair]');
+      if (t) { user(); tab = t.dataset.tab; render(); }
+      if (p) { user(); pair = +p.dataset.pair; render(); }
+    });
+    el.addEventListener('change', (e) => { if (e.target.type === 'checkbox') { user(); only = e.target.checked; render(); } });
+    function cycle() { if (!auto || RM) return; q.at(3200, () => { pair = (pair + 1) % PAIRS.length; if (pair === 0) tab = tab === 'h' ? 's' : 'h'; render(); cycle(); }); }
+    render();
+    document.addEventListener('langchange', render);
+    return { start() { q.clear(); cycle(); }, stop() { q.clear(); } };
+  };
+
   /* ───────── Asignador de guías ───────── */
   NOTES.sched = ['Algoritmo real en miniatura: carga balanceada y choques de horario', 'The real algorithm in miniature: balanced load and slot clashes'];
   DEMOS.sched = (el) => {
@@ -744,6 +839,84 @@
     const paint = () => { if (D) draw(performance.now()); };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
     return { start() { if (!D) D = fit(cv); if (RM) paint(); else tk.start(); }, stop() { tk.stop(); } };
+  };
+
+  /* ───────── Bitácora de trabajo ───────── */
+  NOTES.bita = ['Algoritmo real en miniatura, con una bitácora inventada', 'The real algorithm in miniature, on a made-up log'];
+  DEMOS.bita = (el) => {
+    // día, área, horas, comentario [es, en]
+    const E = [
+      [0, 'Obras', 3, ['Reunión por el techo del galpón, pedir presupuestos', 'Meeting about the warehouse roof, ask for quotes']],
+      [2, 'Servicios', 2, ['Relevamiento de luminarias en la plaza', 'Survey of streetlights in the square']],
+      [5, 'Obras', 4, ['Galpón: llegan las chapas, arranca la cuadrilla', 'Warehouse: roof sheets arrive, crew starts']],
+      [7, 'Servicios', 1.5, ['Luminarias: cotización de lámparas LED', 'Streetlights: quote for LED lamps']],
+      [9, 'Obras', 5, ['Galpón, segunda etapa del techo', 'Warehouse, second stage of the roof']],
+      [12, 'Admin', 2, ['Planilla de horas y mails', 'Timesheet and emails']],
+      [15, 'Servicios', 3, ['Cambio de luminarias sobre la plaza', 'Replacing streetlights on the square']],
+      [18, 'Obras', 2, ['Cierre del galpón, revisión final', 'Warehouse closed out, final walk-through']],
+      [22, 'Agua', 3, ['Bomba del tanque sin presión', 'Tank pump has no pressure']],
+      [24, 'Servicios', 2, ['Plaza: pintura de bancos', 'Square: painting benches']],
+      [27, 'Agua', 4, ['Bomba: cambio de motor', 'Pump: motor replacement']],
+      [31, 'Servicios', 2.5, ['Luminarias: últimas tres columnas', 'Streetlights: last three poles']],
+      [36, 'Agua', 1.5, ['Bomba funcionando, control de presión', 'Pump working, pressure test']],
+      [44, 'Obras', 1, ['Visita a la escuela por las veredas', 'Visit to the school about the sidewalks']],
+      [48, 'Agua', 2, ['Bomba: informe final', 'Pump: final report']],
+      [52, 'Obras', 3, ['Veredas de la escuela, medición', 'School sidewalks, measuring']],
+      [56, 'Servicios', 2, ['Plaza: riego y poda', 'Square: watering and pruning']],
+      [60, 'Obras', 4, ['Escuela: hormigón de veredas', 'School: pouring the sidewalks']],
+      [63, 'Obras', 3, ['Veredas escuela, terminación', 'School sidewalks, finishing']],
+      [66, 'Servicios', 1, ['Plaza, repaso de luminarias', 'Square, streetlight once-over']]
+    ];
+    const STOP = new Set(('de la el en y a los las con por un una del al para que se su sin sobre las llegan arranca pedir segunda etapa ultimas tres final ' +
+      'reunion presupuestos relevamiento cotizacion cambio planilla horas mails cierre revision pintura informe control funcionando visita medicion terminacion riego poda repaso ' +
+      'the of and on in for about to a an with has no at last three second final meeting ask quotes quote survey report crew arrive arrives starts stage replacing replacement closed out ' +
+      'walk through measuring finishing working test visit painting watering pruning once over timesheet emails pressure motor benches lamps roof sheets poles pouring tank').split(' '));
+    const norm = (w) => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const stem = (w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
+    const MIN_N = 4, MIN_D = 3, T0 = new Date(2026, 2, 2);
+    const day = (d) => { const x = new Date(T0); x.setDate(x.getDate() + d); return x.toLocaleDateString(isEn() ? 'en-US' : 'es-AR', { day: 'numeric', month: 'short' }); };
+    const hfmt = (h) => h.toLocaleString(isEn() ? 'en-US' : 'es-AR', { maximumFractionDigits: 1 }) + ' h';
+    function detect(rows) {
+      const L = isEn() ? 1 : 0, c = new Map();
+      rows.forEach((r, i) => {
+        const seen = new Set();
+        r[3][L].split(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/).forEach((w) => {
+          const n = norm(w), k = stem(n);
+          if (n.length < 4 || STOP.has(n) || seen.has(k)) return; seen.add(k);
+          if (!c.has(k)) c.set(k, { k, label: w, rows: [] });
+          c.get(k).rows.push(i);
+        });
+      });
+      const last = rows.length ? rows[rows.length - 1][0] : 0;
+      const all = [...c.values()].map((x) => ({ ...x, days: new Set(x.rows.map((i) => rows[i][0])).size }));
+      const ok = all.filter((x) => x.rows.length >= MIN_N && x.days >= MIN_D).sort((a, b) => b.rows.length - a.rows.length);
+      const fronts = [];
+      ok.forEach((x) => { const host = fronts.find((f) => x.rows.filter((i) => f.rows.includes(i)).length >= x.rows.length * 0.8); if (host) host.alias.push(x.label.toLowerCase()); else fronts.push({ ...x, alias: [] }); });
+      fronts.forEach((f) => {
+        f.h = f.rows.reduce((t, i) => t + rows[i][2], 0);
+        f.first = rows[f.rows[0]][0]; f.idle = last - rows[f.rows[f.rows.length - 1]][0];
+        f.st = f.idle <= 14 ? 'act' : f.idle <= 45 ? 'pau' : 'clo';
+      });
+      fronts.sort((a, b) => b.h - a.h);
+      const near = all.filter((x) => x.rows.length >= 2 && !ok.includes(x)).sort((a, b) => b.rows.length - a.rows.length).slice(0, 3);
+      return { fronts, near };
+    }
+    el.innerHTML = `<div class="bit"><div class="bit-feed"><h4>${T('Planilla', 'Spreadsheet')} <span class="bit-n tnum"></span></h4><ol></ol></div><div class="bit-fr"><h4>${T('Frentes detectados', 'Fronts detected')}</h4><div class="bit-list"></div><div class="bit-near"></div></div></div>`;
+    const ol = el.querySelector('ol'), list = el.querySelector('.bit-list'), near = el.querySelector('.bit-near'), cnt = el.querySelector('.bit-n');
+    const ST = { act: ['activo', 'active'], pau: ['en pausa', 'paused'], clo: ['cerrado', 'closed'] };
+    let n = 0; const q = seq(); let prev = new Set();
+    function render(flash) {
+      const rows = E.slice(0, n), L = isEn() ? 1 : 0;
+      cnt.textContent = n + ' / ' + E.length;
+      ol.innerHTML = rows.slice(-6).reverse().map((r, i) => `<li class="${i === 0 && flash ? 'new' : ''}"><span class="d tnum">${day(r[0])}</span><span class="c">${r[3][L]}</span><span class="h tnum">${hfmt(r[2])}</span></li>`).join('');
+      const { fronts, near: nr } = detect(rows), max = Math.max(1, ...fronts.map((f) => f.h));
+      list.innerHTML = fronts.map((f) => `<div class="bf ${prev.has(f.k) ? '' : 'born'}"><div class="bf-t"><b>${f.label[0].toUpperCase() + f.label.slice(1).toLowerCase()}</b>${f.alias.length ? `<small>+ ${f.alias.join(', ')}</small>` : ''}<span class="st ${f.st}">${tx(ST[f.st][0], ST[f.st][1])}</span></div><div class="bf-bar"><i style="width:${(f.h / max) * 100}%"></i></div><div class="bf-m tnum">${f.rows.length} ${tx('registros', 'entries')} · ${f.days} ${tx('días', 'days')} · ${hfmt(f.h)} · ${tx('desde el', 'since')} ${day(f.first)}</div></div>`).join('') || `<p class="bit-empty">${tx('Todavía ningún tema se repite lo suficiente.', 'No topic repeats often enough yet.')}</p>`;
+      prev = new Set(fronts.map((f) => f.k));
+      near.innerHTML = nr.length ? `<span>${tx('Por aparecer', 'Coming up')}</span>` + nr.map((x) => `<em>${x.label.toLowerCase()} <i>${'●'.repeat(Math.min(MIN_N, x.rows.length))}${'○'.repeat(Math.max(0, MIN_N - x.rows.length))}</i></em>`).join('') : '';
+    }
+    function step() { n++; render(true); if (n >= E.length) q.at(5200, () => { n = 0; prev = new Set(); step(); }); else q.at(1100, step); }
+    document.addEventListener('langchange', () => { prev = new Set(detect(E.slice(0, n)).fronts.map((f) => f.k)); render(false); });
+    return { start() { q.clear(); if (RM) { n = E.length; render(false); return; } if (!n) step(); else q.at(800, step); }, stop() { q.clear(); } };
   };
 
   /* ───────── Portal retro ───────── */
