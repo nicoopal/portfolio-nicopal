@@ -140,7 +140,7 @@
   /* ───── La frase escrita a mano, en lápiz rojo ───── */
   const hw = $('#heroWrite');
   if (hw && window.makeWriter) {
-    const w = window.makeWriter(hw, () => (isEn() ? '17 projects. 14 private. All explained.' : '17 proyectos. 14 privados. Todos explicados.'), { color: '#c93a22', cursor: '#16181d', cursorEdge: '#ffffff', max: 72, pad: 6, speed: 620, lw: 0.05 });
+    const w = window.makeWriter(hw, () => (isEn() ? '20 projects. 16 private. All explained.' : '20 proyectos. 16 privados. Todos explicados.'), { color: '#c93a22', cursor: '#16181d', cursorEdge: '#ffffff', max: 72, pad: 6, speed: 620, lw: 0.05 });
     const go = () => setTimeout(() => w.start(), 900);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
   }
