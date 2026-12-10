@@ -2,10 +2,39 @@
   "hosting": {
     "site": "portfolio-nicopal",
     "public": "public",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
     "cleanUrls": true,
     "headers": [
-      { "source": "**/*.@(js|css|woff2|svg|png|jpg|webp)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] }
+      {
+        "source": "**/*.@(js|css|woff2|svg|png|jpg|webp)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600"
+          }
+        ]
+      }
+    ],
+    "redirects": [
+      {
+        "source": "/excel",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "source": "/excel/",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "source": "/excel/index.html",
+        "destination": "/",
+        "type": 301
+      }
     ]
   }
 }

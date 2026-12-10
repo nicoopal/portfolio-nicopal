@@ -5,7 +5,8 @@ Portfolio de Nicolás Palermo: 20 proyectos (16 privados) contados por dentro, c
 - **Sitio:** https://portfolio-nicopal.web.app
 - **Repo:** https://github.com/nicoopal/portfolio-nicopal
 - Sin framework ni build: `public/` es HTML, CSS y JavaScript estáticos.
-- Bilingüe (ES / EN). Arranca en el idioma del navegador y se cambia con el botón de la barra superior.
+- Bilingüe (ES / EN). La versión principal (estilo planilla) arranca en inglés y se cambia con el botón de la barra superior.
+- La versión anterior (tarjetas sobre fondo oscuro) sigue en `/v1/`. La dirección vieja `/excel` redirige a la raíz.
 
 ## Qué muestra
 
@@ -31,7 +32,9 @@ Solo Invisipal, Handpal, Burmidoro y Pals Downloader son públicos y llevan link
 
 | Archivo | Qué tiene |
 |---|---|
-| `public/index.html` | Hero, "Cómo trabajo", habilidades, contacto y la config de Analytics |
+| `public/index.html` | Versión principal, estilo planilla: hero, "Cómo trabajo", habilidades, contacto y la config de Analytics |
+| `public/excel/excel.js`, `public/excel/excel.css` | Render y estilos de la versión planilla |
+| `public/v1/index.html` | Versión anterior (usa `public/js/main.js`) |
 | `public/js/projects.js` | Capítulos y textos de cada proyecto, como pares `[español, inglés]` |
 | `public/js/demos.js` | Las miniaturas interactivas, una función por proyecto |
 | `public/js/main.js` | Render de los paneles, cambio de idioma, animaciones de entrada |

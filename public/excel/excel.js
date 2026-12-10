@@ -1,4 +1,4 @@
-/* Portfolio · versión planilla. Usa los mismos datos (projects.js) y demos (demos.js) que el sitio principal. */
+/* Portfolio · versión planilla (versión principal del sitio). Usa los mismos datos (projects.js) y demos (demos.js) que el sitio principal. */
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -116,8 +116,9 @@
     document.dispatchEvent(new Event('langchange'));
   }
   let saved = null; try { saved = localStorage.getItem('lang'); } catch (e) { /* sin storage */ }
-  const initial = saved || ((navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en');
-  if (initial !== 'es') setLang(initial, false);
+  /* El HTML trae el español como contenido; la versión principal arranca en inglés salvo que el visitante haya elegido español. */
+  const initial = saved === 'es' ? 'es' : 'en';
+  setLang(initial, false);
   $('#lang').addEventListener('click', () => setLang(isEn() ? 'es' : 'en', true));
 
   /* ───── Demos: se crean y arrancan al entrar en pantalla ───── */

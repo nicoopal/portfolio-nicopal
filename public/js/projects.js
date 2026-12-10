@@ -69,8 +69,8 @@ window.PROJECTS = {
     kind: ['Finanzas · Privado', 'Finance · Private'],
     name: ['Separador por región', 'Region splitter'],
     tagline: [
-      'Un trabajo de Excel de 8 a 10 horas, ahora en 90 segundos: separa los dos reportes maestros del mes, con más de 7.000 partidas y unas 160 mil celdas, en un archivo por región, con sus fórmulas, reglas de excepción y totales.',
-      'An 8-to-10-hour Excel job, now done in 90 seconds: it splits the month\'s two master reports, with over 7,000 line items and about 160,000 cells, into one file per region, with their formulas, exception rules and totals.'
+      'Un trabajo de Excel de 8 horas, ahora en unos 2 minutos: separa los dos reportes maestros del mes, con más de 7.000 partidas y unas 160 mil celdas, en un archivo por región, con sus fórmulas, reglas de excepción y totales.',
+      'An 8-hour Excel job, now done in about 2 minutes: it splits the month\'s two master reports, with over 7,000 line items and about 160,000 cells, into one file per region, with their formulas, exception rules and totals.'
     ],
     how: [
       'Antes era filtrar, copiar y pegar región por región, todos los meses, cuidando que ninguna fórmula se rompiera. Ahora es una página offline que se abre con doble clic: se sueltan los dos archivos y sale todo, listo para que cada equipo concilie su región. Es el paso previo al conciliador.',
@@ -83,7 +83,7 @@ window.PROJECTS = {
       ['<b>Totales en dos formatos:</b> un texto alineado para mirar en el Bloc de notas y un Excel con sumas vivas. Todo sale en un ZIP armado byte a byte, sin librerías.', '<b>Totals in two formats:</b> aligned plain text to glance at in Notepad, and an Excel file with live sums. Everything ships in a ZIP built byte by byte, with no library.']
     ],
     stack: ['JavaScript', 'ExcelJS', 'File System Access API', 'ZIP propio', 'PowerShell (build)'],
-    facts: [[['90 seg', '90 secs'], ['en lugar de 8 a 10 horas', 'instead of 8 to 10 hours']], [['~7.000+', '~7,000+'], ['filas por mes', 'lines per month']], ['20+', ['regiones', 'regions']]]
+    facts: [[['~2 min', '~2 min'], ['en lugar de 8 horas', 'instead of 8 hours']], ['−62%', ['tareas fijas del mes', 'fixed monthly tasks']], ['25', ['regiones', 'regions']]]
   },
   conc: {
     skin: 's-conc', short: ['Conciliador', 'Reconciler'],
@@ -104,7 +104,7 @@ window.PROJECTS = {
       ['<b>El Excel de salida conserva fórmulas vivas,</b> y solo cuando la fórmula reproduce el valor exacto: el saldo abierto de un devengamiento parcial queda como "original menos lo aplicado". El validador recalcula desde las celdas y nunca confía en un resultado cacheado; si algo no cuadra, marca la línea en vez de entregar el archivo.', '<b>The output workbook keeps live formulas,</b> and only when the formula reproduces the exact value: the open balance of a partial accrual stays as "original minus what was applied". The checker recomputes from cells and never trusts a cached result; if something does not balance, it flags the line instead of delivering the file.']
     ],
     stack: ['JavaScript', 'ExcelJS', 'File System Access API', 'IndexedDB', 'Python (v0)'],
-    facts: [['44', ['versiones publicadas', 'releases shipped']], ['17', ['chequeos del validador', 'checker rules']], ['0', ['servidores', 'servers']]]
+    facts: [[['56 h', '56 h'], ['ahorradas por mes en 25 regiones', 'saved per month across 25 regions']], ['44', ['versiones publicadas', 'releases shipped']], ['17', ['chequeos del validador', 'checker rules']]]
   },
   batch: {
     skin: 's-batch', flip: true, short: ['Control de lotes', 'Batch control'],
