@@ -105,7 +105,8 @@
   addEventListener('scroll', () => { if (innerHeight + scrollY >= document.documentElement.scrollHeight - 8) setTab('contacto'); }, { passive: true });
 
   /* ───── Idioma ───── */
-  $$('[data-en]').forEach((e) => { if (!e.hasAttribute('data-es')) e.setAttribute('data-es', e.innerHTML); });
+  /* El HTML viene en inglés con el español en data-es; lo que arma B() trae los dos. */
+  $$('[data-es]').forEach((e) => { if (!e.hasAttribute('data-en')) e.setAttribute('data-en', e.innerHTML); });
   function setLang(l, save) {
     document.documentElement.lang = l;
     $$('[data-en]').forEach((e) => { const v = e.getAttribute(l === 'en' ? 'data-en' : 'data-es'); if (v !== null && e.innerHTML !== v) e.innerHTML = v; });
@@ -116,7 +117,7 @@
     document.dispatchEvent(new Event('langchange'));
   }
   let saved = null; try { saved = localStorage.getItem('lang'); } catch (e) { /* sin storage */ }
-  /* El HTML trae el español como contenido; la versión principal arranca en inglés salvo que el visitante haya elegido español. */
+  /* Arranca en inglés salvo que el visitante haya elegido español. */
   const initial = saved === 'es' ? 'es' : 'en';
   setLang(initial, false);
   $('#lang').addEventListener('click', () => setLang(isEn() ? 'es' : 'en', true));
