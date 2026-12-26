@@ -9,5 +9,6 @@ export class Sonido {
   tono(f, t, d, v, tipo = 'sine') { const a = this.ac, o = a.createOscillator(), g = a.createGain(), n = a.currentTime + t; o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(v, n + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, n + d); o.connect(g); g.connect(this.m); o.start(n); o.stop(n + d + 0.05); }
   abre() { if (this.on) { this.tono(523, 0, 0.22, 0.1); this.tono(784, 0.07, 0.3, 0.08); } }
   pop() { if (this.on) { this.tono(440, 0, 0.12, 0.12, 'triangle'); this.tono(660, 0.06, 0.16, 0.1, 'triangle'); } }
+  ronroneo() { if (!this.on) return; const a = this.ac, o = a.createOscillator(), l = a.createOscillator(), lg = a.createGain(), g = a.createGain(), n = a.currentTime; o.type = 'triangle'; o.frequency.value = 58; l.frequency.value = 24; lg.gain.value = 0.12; g.gain.setValueAtTime(0.16, n); g.gain.setTargetAtTime(0, n + 1.6, 0.25); l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(this.m); o.start(n); l.start(n); o.stop(n + 2.6); l.stop(n + 2.6); }
   campana(k = 1) { if (this.on) [[0.5, 5, 0.12], [1, 4, 0.14], [1.19, 3, 0.1], [1.5, 2.4, 0.06], [2, 2.2, 0.08], [2.74, 1.2, 0.04]].forEach(([f, d, v]) => { this.tono(294 * k * f, 0, d, v); this.tono(294 * k * f * 1.003, 0, d, v * 0.6); }); }
 }

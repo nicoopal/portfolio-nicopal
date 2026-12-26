@@ -22,7 +22,7 @@ Una versión del portfolio que se recorre: una casa en 3D donde cada objeto es u
 | `js/app.js` | Cámara, controles, fichas, idioma y el lazo principal |
 | `js/textos.js`, `js/sonido.js` | Fichas que no son proyectos y sonido sintetizado |
 
-Para sumar un proyecto: modelar su objeto en `casa.js` y agregar un `punto` con el mismo id que en `projects.js`. `/interactivo#<id>` abre directo esa ficha.
+Para sumar un proyecto: modelar su objeto en `casa.js` y agregar un `punto` con el mismo id que en `projects.js`. `/interactivo#<id>` abre directo esa ficha. La casa tiene 21 proyectos: los 20 de la portada más Examen de conciencia (`examen`), que vive solo en la capilla.
 
 ## Qué muestra
 

@@ -922,6 +922,33 @@
     return { start() { q.clear(); if (RM) { n = E.length; render(false); return; } if (!n) step(); else q.at(800, step); }, stop() { q.clear(); } };
   };
 
+  /* ───────── Examen de conciencia ───────── */
+  NOTES.examen = ['Cantidades reales del examen. Nada de lo que elijas se guarda', 'Real counts from the examination. Nothing you choose is stored'];
+  DEMOS.examen = (el) => {
+    /* por sección: [título, tipo, preguntas del largo, preguntas del corto] */
+    const S = [[['Condiciones preliminares', 'Preliminary conditions'], 0, 4, 4], [['Primer mandamiento', 'First commandment'], 1, 18, 4], [['Segundo mandamiento', 'Second commandment'], 1, 5, 2], [['Tercer mandamiento', 'Third commandment'], 1, 6, 2], [['Cuarto mandamiento', 'Fourth commandment'], 1, 4, 1], [['Quinto mandamiento', 'Fifth commandment'], 1, 14, 4], [['Sexto y noveno mandamientos', 'Sixth and ninth commandments'], 1, 18, 4], [['Séptimo y décimo mandamientos', 'Seventh and tenth commandments'], 1, 12, 3], [['Octavo mandamiento', 'Eighth commandment'], 1, 10, 3], [['Preceptos de la Iglesia', 'Precepts of the Church'], 2, 5, 5], [['Soberbia', 'Pride'], 3, 6, 1], [['Avaricia', 'Greed'], 3, 4, 1], [['Lujuria', 'Lust'], 3, 2, 1], [['Ira', 'Wrath'], 3, 4, 1], [['Gula', 'Gluttony'], 3, 3, 1], [['Envidia', 'Envy'], 3, 3, 1], [['Pereza', 'Sloth'], 3, 4, 2], [['Virtudes teologales', 'Theological virtues'], 4, 6, 0], [['Pecados que claman al Cielo', 'Sins that cry to Heaven'], 4, 4, 0], [['Cooperación en el pecado ajeno', 'Cooperation in another’s sin'], 4, 9, 0], [['Blasfemias contra el Corazón Inmaculado', 'Blasphemies against the Immaculate Heart'], 4, 5, 0], [['Obras de misericordia', 'Works of mercy'], 4, 14, 0], [['Pecados veniales', 'Venial sins'], 4, 9, 0], [['Antes de terminar', 'Before finishing'], 0, 1, 1]];
+    /* las 15 preguntas con condición: [sección, está en el corto, cuántas, condición] */
+    const C = [[4, 0, 1, (e) => e.civil === 1], [4, 1, 1, (e) => e.civil === 1 || e.hijos], [4, 0, 7, (e) => e.hijos], [6, 0, 3, (e) => e.civil === 1], [7, 0, 1, (e) => e.empleo], [7, 0, 1, (e) => e.cargo], [9, 1, 1, (e) => e.civil < 3]];
+    const CIV = [['Soltero/a', 'Single'], ['Casado/a', 'Married'], ['Viudo/a', 'Widowed'], ['Religioso/a', 'Religious'], ['Sacerdote', 'Priest']];
+    const e = { corto: 0, civil: 0, hijos: 0, empleo: 0, cargo: 0 };
+    const b = (k, v, t) => `<button type="button" data-k="${k}"${v === null ? '' : ` data-v="${v}"`}>${T(t[0], t[1])}</button>`;
+    el.innerHTML = `<div class="exa"><div class="exa-op"><div>${b('corto', 0, ['Largo', 'Long'])}${b('corto', 1, ['Corto', 'Short'])}</div><div>${CIV.map((c, i) => b('civil', i, c)).join('')}</div><div>${b('hijos', null, ['Hijos', 'Children'])}${b('empleo', null, ['Soy empleado/a', 'I am employed'])}${b('cargo', null, ['Gente a cargo', 'I manage people'])}</div></div>
+      <div class="exa-v">${S.map((s, i) => `<button type="button" class="t${s[1]}" data-s="${i}"></button>`).join('')}</div><p class="exa-t"><b></b> <span></span></p><p class="exa-s" aria-live="polite"></p></div>`;
+    const vid = [...el.querySelectorAll('[data-s]')], ops = [...el.querySelectorAll('[data-k]')], tot = el.querySelector('.exa-t b'), sub = el.querySelector('.exa-t span'), nom = el.querySelector('.exa-s');
+    let sel = 1, n = [];
+    function render() {
+      n = S.map((s) => s[e.corto ? 3 : 2]); C.forEach(([i, br, q, f]) => { if ((!e.corto || br) && f(e)) n[i] += q; });
+      const sec = n.filter(Boolean).length; tot.textContent = n.reduce((a, v) => a + v, 0); sub.textContent = tx(`preguntas en ${sec} secciones`, `questions in ${sec} sections`);
+      vid.forEach((v, i) => { v.textContent = n[i] || ''; v.classList.toggle('off', !n[i]); v.classList.toggle('sel', i === sel); v.setAttribute('aria-label', `${tx(S[i][0][0], S[i][0][1])}: ${n[i]}`); });
+      ops.forEach((o) => { const on = o.dataset.v === undefined ? !!e[o.dataset.k] : e[o.dataset.k] === +o.dataset.v; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
+      nom.textContent = `${tx(S[sel][0][0], S[sel][0][1])} · ${n[sel] ? n[sel] + ' ' + (n[sel] === 1 ? tx('pregunta', 'question') : tx('preguntas', 'questions')) : tx('no aparece en este recorrido', 'not in this path')}`;
+    }
+    el.addEventListener('click', (ev) => { const o = ev.target.closest('[data-k]'), v = ev.target.closest('[data-s]'); if (o) { const k = o.dataset.k; e[k] = o.dataset.v === undefined ? +!e[k] : +o.dataset.v; render(); } else if (v) { sel = +v.dataset.s; render(); } });
+    el.addEventListener('pointerover', (ev) => { const v = ev.target.closest('[data-s]'); if (v && +v.dataset.s !== sel) { sel = +v.dataset.s; render(); } });
+    render(); document.addEventListener('langchange', render);
+    return {};
+  };
+
   /* ───────── Portal retro ───────── */
   NOTES.iee = ['Mejor visto en 800×600', 'Best viewed at 800×600'];
   DEMOS.iee = (el) => {

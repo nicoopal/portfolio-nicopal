@@ -26,10 +26,10 @@ precision highp float; precision highp int; precision highp sampler2DArray; prec
 in vec3 vP; in vec3 vN; in vec2 vU; in vec4 vC; flat in vec4 vMx;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 uniform sampler2DArray uTex,uDyn; uniform sampler2DShadow uSh; uniform mat4 uSVP; uniform vec3 uSunDir; uniform float uClip,uShT,uT; uniform vec3 uTint;
-uniform vec4 uRooms[7]; uniform vec4 uLP[24]; uniform vec4 uLC[24]; uniform ivec2 uLR[8];
+uniform vec4 uRooms[7]; uniform vec4 uLP[24]; uniform vec4 uLC[24]; uniform ivec2 uLR[8]; uniform vec4 uPlano; uniform float uEsp; uniform mat4 uEVP; uniform sampler2D uETx; uniform vec3 uOjo;
 float cuarto(vec2 q){ for(int i=0;i<7;i++){ vec4 r=uRooms[i]; if(q.x>r.x&&q.x<r.z&&q.y>r.y&&q.y<r.w) return float(i+1); } return 0.; }
 void main(){
-  ${corta ? 'if(vP.y>uClip) discard;' : ''}
+  ${corta ? 'if(vP.y>uClip||dot(uPlano,vec4(vP,1.))<0.) discard;' : ''}
   int fl=int(vMx.y*255.+.5); float tl=floor(vC.a*255.+.5);
   vec3 a=vC.rgb*uTint;
   vec2 gx=dFdx(vU), gy=dFdy(vU);
@@ -42,7 +42,11 @@ void main(){
   float s=smoothstep(0.,.45,nl)*sh;
   vec3 L=vec3(0.);
   ivec2 lr=uLR[int(room+.5)]; for(int i=lr.x;i<lr.y;i++){ vec3 d=uLP[i].xyz-vP; float r=length(d); float k=max(0.,1.-r/uLP[i].w); L+=uLC[i].rgb*k*k*(.35+.65*max(0.,dot(n,d/r))); }
-  float flag=0.; if((fl&1)!=0) flag=1.; else if((fl&2)!=0) flag=2.; else if((fl&8)!=0) flag=3.;
+  float flag=0.; if((fl&1)!=0) flag=1.; else if((fl&2)!=0) flag=2.; else if((fl&8)!=0) flag=3.; else if((fl&16)!=0) flag=1.;
+  if(uEsp>.5&&(fl&24)!=0){ /* reflejo: el punto se proyecta con la cámara espejada */
+    vec4 h=uEVP*vec4(vP,1.); vec2 e=h.xy/h.w*.5+.5;
+    if(uEsp<1.5&&(fl&16)!=0){ a=textureLod(uETx,e,0.).rgb; flag=4.; }
+    else if(uEsp>1.5&&(fl&8)!=0){ e+=vec2(sin(vP.x*9.+uT*1.3+vP.z*4.),cos(vP.z*11.-uT*1.1))*.006; float k=1.-abs(normalize(uOjo-vP).y); a=mix(a,textureLod(uETx,e,0.).rgb,.22+.6*k*k); } }
   o0=vec4(a,(room+flag*16.)/255.); o1=vec4(n*.5+.5,s); o2=vec4(L*.5,vMx.x);
 }`;
 
@@ -120,6 +124,7 @@ void main(){
   if(g.flag==1.){ L=vec3(1.12); t=1.; tint=vec3(1.); }
   float dist=distance(g.p,uCam), ppm=uFocal/uPx0/dist; float kz=exp2(floor(log2(max(ppm,1.)/62.)+.5));
   vec2 q=sup(g.p,g.n); vec3 col; vec3 a=g.a;
+  if(g.flag==4.){ /* espejo: ya viene dibujado */ vec2 e=borde(c,g,1.2*uPx); float br=smoothstep(.06,.0,abs(fract((g.p.y+g.p.z*.6)*.9)-.5)); o=vec4(mix(a*.97+vec3(.01,.02,.03)+br*.05,vec3(.24,.17,.40),e.x),1.); return; }
   if(g.flag==2.){ /* corte de muro */ vec2 e=borde(c,g,1.*uPx); vec3 tp=mix(vec3(.19,.18,.23),vec3(.08,.08,.16),uNight); o=vec4(mix(tp,vec3(.09,.08,.12),e.x*.6),1.); return; }
 
   if(room<1.5){ /* jardín y hall: gouache */
@@ -183,10 +188,10 @@ void main(){
     if(px){ vec2 e=borde(c,g,bl); col=mix(col,vec3(.07,.09,.20),step(.5,e.x)*.95); if(e.x<.5&&e.y>.5) col=mix(col,min(col*1.35+.06,vec3(1.)),.65); }
   }
   else { /* capilla: vitral */
-    float sc=g.id<2.5?1.9:(g.flag==1.?0.:4.2); vec2 e=borde(c,g,1.8*uPx); col=satu(a,1.2)*L;
+    float sc=g.id<2.5?1.9:(g.flag==1.?0.:4.2); bool ob=g.id>2.5; vec2 e=borde(c,g,(ob?1.2:1.8)*uPx); col=satu(a,1.2)*L; if(g.flag==1.) col=a*1.08;
     if(sc>0.){ vec2 p=q*sc; vec2 ip=floor(p); float d1=9.,d2=9.; vec2 id=vec2(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 b=ip+vec2(x,y); vec2 r=b+.5+(h2(b)-.5)*.75; float d=length(p-r); if(d<d1){ d2=d1; d1=d; id=b; } else if(d<d2) d2=d; }
       float r=h1(id+3.3); vec3 hu=mix(vec3(1.18,.92,.86),vec3(.82,1.0,1.2),step(.5,r)); col*=mix(vec3(1.),hu,.6)*(.74+.55*h1(id+9.1)); col*=1.+.22*smoothstep(.5,0.,d1);
-      float w=1.5/(ppm/sc); col=mix(col,vec3(.06,.05,.08),smoothstep(w*1.35,w*.7,d2-d1)); }
+      float w=1.5/(ppm/sc); if(ob) col=mix(col,satu(a,1.2)*L,.62); /* los objetos: esmalte, sin plomo encima */ else col=mix(col,vec3(.06,.05,.08),smoothstep(w*1.35,w*.7,d2-d1)); }
     col=mix(col,vec3(.05,.04,.07),max(e.x,e.y));
   }
   o=vec4(clamp(col,0.,1.),1.);
@@ -254,11 +259,14 @@ export class Motor {
     const w = Math.max(2, Math.round(r.width * esc)), h = Math.max(2, Math.round(r.height * esc));
     if (this.cv.width !== ow || this.cv.height !== oh) { this.cv.width = ow; this.cv.height = oh; }
     this.css = [r.width || 1, r.height || 1]; if (w === this.W && h === this.H) return; this.W = w; this.H = h;
-    for (const t of this.tg || []) gl.deleteTexture(t); for (const f of [this.fbG, this.fbA, this.fbD]) if (f) gl.deleteFramebuffer(f);
-    const mk = (fmt, W, H, f = gl.NEAREST) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, W, H); this.par(gl.TEXTURE_2D, f); return t; };
+    this.soltar(this.A); this.A = this.conjunto(w, h); this.soltar(this.B); this.B = null; /* el del reflejo se crea cuando hace falta */
+  }
+  soltar(c) { if (!c) return; c.tg.forEach((t) => this.gl.deleteTexture(t)); [c.fbG, c.fbA, c.fbD].forEach((f) => this.gl.deleteFramebuffer(f)); }
+  conjunto(w, h) {
+    const gl = this.gl, mk = (fmt, W, H, f = gl.NEAREST) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, W, H); this.par(gl.TEXTURE_2D, f); return t; };
     const fb = (cs, d) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); cs.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)); if (d) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, d, 0); gl.drawBuffers(cs.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return f; };
     const a = mk(gl.RGBA8, w, h), b = mk(gl.RGBA8, w, h), c = mk(gl.RGBA8, w, h), d = mk(gl.DEPTH_COMPONENT24, w, h), ao = mk(gl.R8, Math.ceil(w / 3), Math.ceil(h / 3), gl.LINEAR), di = mk(gl.RGBA8, w, h, gl.LINEAR);
-    this.tg = [a, b, c, d, ao, di]; this.fbG = fb([a, b, c], d); this.fbA = fb([ao]); this.fbD = fb([di]);
+    return { W: w, H: h, tg: [a, b, c, d, ao, di], fbG: fb([a, b, c], d), fbA: fb([ao]), fbD: fb([di]) };
   }
   /* Mide lo que tarda la GPU y ajusta la resolución interna para quedar cerca de 13 ms por cuadro. */
   reloj(ini) {
@@ -270,9 +278,9 @@ export class Motor {
     this.ms = this.ms ? this.ms * 0.8 + ms * 0.2 : ms; this.nm = (this.nm || 0) + 1; if (this.nm < 14) return; const q = Math.min(this.q, this.topeQ || 1);
     if (this.ms > 19 || (this.ms < 8 && q < this.topeQ - 0.02)) { this.q = Math.max(0.6, Math.min(this.topeQ, q * Math.max(0.72, Math.min(1.3, Math.sqrt(13 / this.ms))))); this.nm = 0; this.ms = 0; } else this.nm = 14;
   }
-  lote(P, items, sombra, corta) {
+  lote(P, items, sombra, corta, refl) {
     const gl = this.gl; for (const it of items) {
-      if (it.oculto || (sombra ? it.sinSombra : it.soloSombra)) continue; if (!sombra && corta !== (it.clip < 99)) continue;
+      if (it.oculto || (sombra ? it.sinSombra : it.soloSombra && !refl)) continue; if (!sombra && !refl && corta !== (it.clip < 99)) continue;
       gl.uniformMatrix4fv(P.u.uM, false, it.m || ID); gl.uniform1f(P.u.uCut, it.corte === undefined ? 99 : it.corte); gl.uniform1f(P.u.uClip, it.clip === undefined ? 99 : it.clip);
       if (P.u.uTint) gl.uniform3fv(P.u.uTint, it.tinte || UNO);
       gl.bindVertexArray(it.g.vao); gl.drawElements(gl.TRIANGLES, it.g.n, it.g.t, 0);
@@ -280,31 +288,34 @@ export class Motor {
   }
   tex(P, n, u, t, tipo) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(tipo || gl.TEXTURE_2D, t); gl.uniform1i(P.u[n], u); }
   dibujar(e, items) {
-    const gl = this.gl, { W, H } = this; let P; this.reloj(true);
-    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    /* sombras */
-    const sd = e.sol; this.par2 = (this.par2 || 0) + 1;
-    if (!this.SVP || this.par2 % (this.q <= 0.61 ? 4 : 2) === 0) { /* cuadro por medio, o uno de cada cuatro si la placa no da más */
+    const gl = this.gl, sd = e.sol; let P; this.reloj(true);
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); this.par2 = (this.par2 || 0) + 1;
+    if (!this.SVP || this.par2 % (this.q <= 0.61 ? 4 : 2) === 0) { /* sombras cuadro por medio, o uno de cada cuatro si la placa no da más */
       P = this.p.sh; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbS); gl.viewport(0, 0, this.shN, this.shN); gl.clear(gl.DEPTH_BUFFER_BIT);
       const c = e.centro, ex = e.radio, V = M.look([c[0] + sd[0] * 40, sd[1] * 40, c[2] + sd[2] * 40], [c[0], 0, c[2]], [0, 0, -1]); this.SVP = M.mul(M.ortho(-ex, ex, -ex, ex, 5, 80), V);
       gl.uniformMatrix4fv(P.u.uVP, false, this.SVP); gl.uniform1f(P.u.uT, e.t); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); this.lote(P, items, true); gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    const SVP = this.SVP;
-    /* geometría */
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbG); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.CULL_FACE);
-    for (const corta of [false, true]) { if (corta && !items.some((i) => i.clip < 99)) break;
-      P = corta ? this.p.geoC : this.p.geo; gl.useProgram(P.p); this.tex(P, 'uTex', 0, this.tx, gl.TEXTURE_2D_ARRAY); this.tex(P, 'uDyn', 1, this.dy, gl.TEXTURE_2D_ARRAY); this.tex(P, 'uSh', 2, this.txS);
-      gl.uniformMatrix4fv(P.u.uVP, false, e.VP); gl.uniformMatrix4fv(P.u.uSVP, false, SVP); gl.uniform3fv(P.u.uSunDir, sd); gl.uniform1f(P.u.uShT, 1 / this.shN); gl.uniform1f(P.u.uT, e.t); gl.uniform4fv(P.u.uRooms, e.cuartos);
-      gl.uniform4fv(P.u.uLP, e.lp); gl.uniform4fv(P.u.uLC, e.lc); gl.uniform2iv(P.u.uLR, e.lr); this.lote(P, items, false, corta); }
-    gl.disable(gl.CULL_FACE);
-    gl.bindVertexArray(this.vao0); gl.disable(gl.DEPTH_TEST);
-    const comun = (P) => { gl.useProgram(P.p); this.tex(P, 'uC', 0, this.tg[0]); this.tex(P, 'uN', 1, this.tg[1]); this.tex(P, 'uL', 2, this.tg[2]); this.tex(P, 'uD', 3, this.tg[3]); gl.uniform3fv(P.u.uCF, e.eje.f); gl.uniform3fv(P.u.uCR, e.eje.r); gl.uniform3fv(P.u.uCU, e.eje.u); gl.uniform2f(P.u.uNF, 1 / e.eje.n, 1 / e.eje.l); gl.uniform2f(P.u.uRes, W, H); gl.uniform3fv(P.u.uCam, e.cam); gl.uniform1f(P.u.uFocal, H / 2 / Math.tan(e.fov / 2)); };
-    P = this.p.ao; gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbA); gl.viewport(0, 0, Math.ceil(W / 3), Math.ceil(H / 3)); comun(P); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    P = this.p.dib; gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbD); gl.viewport(0, 0, W, H); comun(P); this.tex(P, 'uAO', 4, this.tg[4]); this.tex(P, 'uPaint', 5, this.pinta); this.tex(P, 'uRuido', 6, this.ruido);
+    if (e.reflejo) { if (!this.B) this.B = this.conjunto(Math.ceil(this.W * 0.6), Math.ceil(this.H * 0.6)); this.escena({ ...e, ...e.reflejo }, items, this.B, true); }
+    this.escena(e, items, this.A, false);
+    P = this.p.out; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); this.tex(P, 'uC', 0, this.A.tg[5]); gl.uniform2f(P.u.uRes, this.W, this.H); gl.uniform2f(P.u.uOut, this.cv.width, this.cv.height); gl.uniform1f(P.u.uFade, e.velo || 0); gl.uniform3fv(P.u.uFadeC, e.bg); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null); this.reloj(false);
+  }
+  /* geometría + oclusión + dibujo, sobre un conjunto de texturas. Con `refl` es la pasada del espejo. */
+  escena(e, items, C, refl) {
+    const gl = this.gl, { W, H, tg } = C; let P;
+    gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, C.fbG); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.CULL_FACE);
+    const esp = !refl && e.reflejo ? e.reflejo : null;
+    for (const corta of refl ? [true] : [false, true]) { if (corta && !refl && !items.some((i) => i.clip < 99)) break;
+      P = corta ? this.p.geoC : this.p.geo; gl.useProgram(P.p); this.tex(P, 'uTex', 0, this.tx, gl.TEXTURE_2D_ARRAY); this.tex(P, 'uDyn', 1, this.dy, gl.TEXTURE_2D_ARRAY); this.tex(P, 'uSh', 2, this.txS); this.tex(P, 'uETx', 3, esp ? this.B.tg[5] : this.ruido);
+      gl.uniformMatrix4fv(P.u.uVP, false, e.VP); gl.uniformMatrix4fv(P.u.uSVP, false, this.SVP); gl.uniform3fv(P.u.uSunDir, e.sol); gl.uniform1f(P.u.uShT, 1 / this.shN); gl.uniform1f(P.u.uT, e.t); gl.uniform4fv(P.u.uRooms, e.cuartos);
+      gl.uniform1f(P.u.uEsp, esp ? esp.tipo : 0); gl.uniformMatrix4fv(P.u.uEVP, false, esp ? esp.VP : ID); gl.uniform3fv(P.u.uOjo, e.cam); if (P.u.uPlano) gl.uniform4fv(P.u.uPlano, refl ? e.plano : [0, 0, 0, 1]);
+      gl.uniform4fv(P.u.uLP, e.lp); gl.uniform4fv(P.u.uLC, e.lc); gl.uniform2iv(P.u.uLR, e.lr); this.lote(P, items, false, corta, refl); }
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.vao0); gl.disable(gl.DEPTH_TEST);
+    const comun = (P) => { gl.useProgram(P.p); this.tex(P, 'uC', 0, tg[0]); this.tex(P, 'uN', 1, tg[1]); this.tex(P, 'uL', 2, tg[2]); this.tex(P, 'uD', 3, tg[3]); gl.uniform3fv(P.u.uCF, e.eje.f); gl.uniform3fv(P.u.uCR, e.eje.r); gl.uniform3fv(P.u.uCU, e.eje.u); gl.uniform2f(P.u.uNF, 1 / e.eje.n, 1 / e.eje.l); gl.uniform2f(P.u.uRes, W, H); gl.uniform3fv(P.u.uCam, e.cam); gl.uniform1f(P.u.uFocal, H / 2 / Math.tan(e.fov / 2)); };
+    P = this.p.ao; gl.bindFramebuffer(gl.FRAMEBUFFER, C.fbA); gl.viewport(0, 0, Math.ceil(W / 3), Math.ceil(H / 3)); comun(P); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    P = this.p.dib; gl.bindFramebuffer(gl.FRAMEBUFFER, C.fbD); gl.viewport(0, 0, W, H); comun(P); this.tex(P, 'uAO', 4, tg[4]); this.tex(P, 'uPaint', 5, this.pinta); this.tex(P, 'uRuido', 6, this.ruido);
     const px = W / this.css[0]; gl.uniform1f(P.u.uPx0, px); gl.uniform1f(P.u.uPx, px * e.trazo); gl.uniform1f(P.u.uT, e.t); gl.uniform1f(P.u.uNight, e.noche); gl.uniform1f(P.u.uAll, e.todo); gl.uniform3fv(P.u.uAmb, e.amb); gl.uniform3fv(P.u.uSun, e.solC); gl.uniform3fv(P.u.uBg, e.bg); gl.uniform3fv(P.u.uBg2, e.bg2); gl.uniform4fv(P.u.uKid, e.chicos);
     const an = M.pt(e.VP, [0, 0, 0]); gl.uniform2f(P.u.uAnchor, e.fpv ? 0 : (an[0] * 0.5 + 0.5) * W, e.fpv ? 0 : (an[1] * 0.5 + 0.5) * H); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    P = this.p.out; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); this.tex(P, 'uC', 0, this.tg[5]); gl.uniform2f(P.u.uRes, W, H); gl.uniform2f(P.u.uOut, this.cv.width, this.cv.height); gl.uniform1f(P.u.uFade, e.velo || 0); gl.uniform3fv(P.u.uFadeC, e.bg); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindVertexArray(null); this.reloj(false);
   }
 }
 const ID = M.id(), UNO = [1, 1, 1];

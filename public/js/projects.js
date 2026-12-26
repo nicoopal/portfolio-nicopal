@@ -246,6 +246,29 @@ window.PROJECTS = {
     stack: ['C#', '.NET 8', 'WPF', 'NAudio', 'Win32', 'GitHub Actions'],
     facts: [['5', ['métodos de foco', 'focus methods']], ['11', ['horas canónicas', 'canonical hours']], ['1', ['.exe, sin instalar', '.exe, no install']]]
   },
+  /* Vive solo en la capilla de /interactivo: no está en las filas de CHAPTERS. */
+  examen: {
+    skin: 's-examen', short: ['Examen de conciencia', 'Examination of conscience'],
+    kind: ['Web · Privado', 'Web · Private'],
+    live: 'https://examendeconciencia.web.app',
+    name: ['Examen de conciencia', 'Examination of conscience'],
+    tagline: [
+      'Una guía para prepararse a la Confesión, mandamiento por mandamiento, con la doctrina y las oraciones a mano. Pensada para algo muy íntimo: lo que respondés no sale de tu dispositivo.',
+      'A guide to preparing for Confession, commandment by commandment, with doctrine and prayers at hand. Built for something deeply private: what you answer never leaves your device.'
+    ],
+    how: [
+      'Primero pregunta por tu estado de vida y si querés un examen corto o largo, y con eso arma el recorrido. Al final deja una lista ordenada para llevar al confesionario, que se puede guardar en PDF. En español y en inglés, con estética de manuscrito iluminado.',
+      'It first asks about your state of life and whether you want a short or a long examination, and builds the path from that. At the end it leaves an ordered list to take to the confessional, which can be saved as a PDF. In Spanish and English, with the look of an illuminated manuscript.'
+    ],
+    points: [
+      ['<b>Sin servidor, a propósito.</b> No hay cuentas ni analítica: los exámenes se guardan en la base de datos del propio navegador y se pueden borrar. Se comprueba fácil: en modo avión sigue funcionando igual.', '<b>No server, on purpose.</b> There are no accounts and no analytics: examinations are stored in the browser\'s own database and can be deleted. It is easy to check: in airplane mode it keeps working just the same.'],
+      ['<b>Solo las preguntas que te tocan.</b> Cada pregunta puede llevar una condición, como tener hijos o gente a cargo, y las secciones que quedan vacías desaparecen del recorrido.', '<b>Only the questions that apply to you.</b> Each question can carry a condition, such as having children or people under your responsibility, and sections left empty drop out of the path.'],
+      ['<b>Se puede dejar por la mitad.</b> El avance se guarda con cada respuesta, y al volver ofrece seguir donde quedó.', '<b>You can leave halfway through.</b> Progress is saved with every answer, and when you come back it offers to pick up where you left off.'],
+      ['<b>El contenido está separado de la pantalla.</b> Preguntas, doctrina y oraciones son datos con sus dos idiomas, así se corrige un texto sin tocar la interfaz.', '<b>Content is kept apart from the screens.</b> Questions, doctrine and prayers are data in both languages, so a text can be corrected without touching the interface.']
+    ],
+    stack: ['React 19', 'TypeScript', 'Vite', 'PWA', 'IndexedDB', 'jsPDF', 'Firebase Hosting'],
+    facts: [['185', ['preguntas', 'questions']], ['24', ['secciones', 'sections']], ['0', ['datos enviados', 'data sent']]]
+  },
   vault: {
     skin: 's-vault', flip: true, short: ['Pals Vault', 'Pals Vault'],
     kind: ['IA aplicada · Privado', 'Applied AI · Private'],

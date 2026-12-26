@@ -41,7 +41,7 @@ const HEX = new Map();
 export function hex(h) { let v = HEX.get(h); if (!v) { const n = parseInt(h.slice(1), 16); v = [n >> 16, (n >> 8) & 255, n & 255]; HEX.set(h, v); } return v; }
 
 /* Banderas por vértice */
-export const F = { LUZ: 1, TAPA: 2, DINTEL: 4, AGUA: 8 };
+export const F = { LUZ: 1, TAPA: 2, DINTEL: 4, AGUA: 8, ESPEJO: 16 };
 const NOTEX = 255;
 let nextId = 10;
 
