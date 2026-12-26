@@ -20,7 +20,12 @@ Una versión del portfolio que se recorre: una casa en 3D donde cada objeto es u
 | `js/casa.js` | Terreno, muros, muebles, choques, puntos de interés (`punto({...})`) y caminos |
 | `js/personita.js` | El personaje y el gato |
 | `js/app.js` | Cámara, controles, fichas, idioma y el lazo principal |
+| `js/bolsillo.js` | Monedas, pesca y su colección (`PESCA`: nombre, comentario, rareza y dibujo). Se guarda en `localStorage` |
+| `js/records.js` | Récords del arcade y filtro de iniciales. Con `NUBE = true` se comparten por Firestore; las reglas están en `firestore.rules` |
+| `js/arcade.js` | "Cierre de mes", el juego de la sala de ocio. Se carga recién al abrirlo |
 | `js/textos.js`, `js/sonido.js` | Fichas que no son proyectos y sonido sintetizado |
+
+Easter eggs (en `app.js`, bajo "Sorpresas"): tres saltos seguidos con espacio dan una vuelta en el aire; el código Konami (↑↑↓↓←→←→ B A Enter) intercambia los estilos de los cuartos; cinco caricias seguidas agrandan al gato; hay un arco de fútbol en el jardín; si nadie toca nada, la personita saluda. El libro rojo de la biblioteca abre la sala de máquinas, que muestra las capas del motor en vivo (`uModo` en `motor.js`).
 
 Para sumar un proyecto: modelar su objeto en `casa.js` y agregar un `punto` con el mismo id que en `projects.js`. `/interactivo#<id>` abre directo esa ficha. La casa tiene 21 proyectos: los 20 de la portada más Examen de conciencia (`examen`), que vive solo en la capilla.
 

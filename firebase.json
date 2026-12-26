@@ -17,6 +17,15 @@
             "value": "public, max-age=3600"
           }
         ]
+      },
+      {
+        "source": "/interactivo/**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ],
     "redirects": [
@@ -36,5 +45,10 @@
         "type": 301
       }
     ]
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "southamerica-east1",
+    "rules": "firestore.rules"
   }
 }

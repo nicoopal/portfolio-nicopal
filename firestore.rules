@@ -1,0 +1,19 @@
+rules_version = '2';
+// Récords de "Cierre de mes" (public/interactivo/js/records.js). Se puede leer y agregar; nunca editar ni borrar.
+// El puntaje lo manda el navegador, así que estas reglas acotan el abuso pero no lo impiden del todo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /records/{id} {
+      allow get: if false;
+      allow list: if request.query.limit <= 20;
+      allow create: if request.resource.data.keys().hasOnly(['n', 'p', 't']) && request.resource.data.keys().hasAll(['n', 'p', 't'])
+        && request.resource.data.n is string && request.resource.data.n.matches('^[A-Z0-9\\x{00D1}]{3}$')
+        && !request.resource.data.n.matches('^([S5Z][E3]X|[S5Z]X[O0]|[S5Z][E3][CK]|[A4][S5Z][S5Z]|[A4][Z2][Z2]|[CK][UV]M|[T7][I1][T7]|D[I1][CK]|D[I1][CK]|[CK][O0][CK]|[CK][O0][CK]|[CK][UV][N\\x{00D1}]|[CK][N\\x{00D1}][T7]|[CK][N\\x{00D1}][T7]|F[UV][CK]|F[UV][CK]|F[CK][CK]|F[CK][UV]|F[UV]Q|F[A4][G69]|F[G69][T7]|[N\\x{00D1}][I1][G69]|[N\\x{00D1}][G69]R|[N\\x{00D1}][G69][A4]|[CK][CK][CK]|[N\\x{00D1}][A4][Z2]|[N\\x{00D1}][Z2][I1]|[S5Z][S5Z][S5Z]|H[T7][L1]|[CK]Y[S5Z]|[CK][I1][L1]|D[I1][E3]|W[T7]F|[S5Z][T7]F|P[I1][S5Z]|P[UV][S5Z]|P[E3][E3]|P[O0][O0]|[S5Z]H[T7]|[S5Z]H[I1]|[B8][CK]H|[B8][T7][CK]|H[O0][E3]|H[O0]R|[S5Z][L1][T7]|WHR|R[A4]P|P[E3]D|PD[O0]|J[A4]P|J[E3]W|[G69][O0][CK]|[S5Z]P[CK]|XXX|[T7]H[CK]|[L1][S5Z]D|MDM|M[E3][T7]|H[I1][UV]|[S5Z][I1]D|P[UV][T7]|P[T7][A4]|P[T7][O0]|P[UV][A4]|P[I1]J|PJ[A4]|P[I1][T7]|P[T7][E3]|P[N\\x{00D1}][E3]|P[E3][N\\x{00D1}]|[UV][A4][G69]|[UV]R[G69]|[CK][UV][L1]|[CK][L1][O0]|[A4][N\\x{00D1}][O0]|[O0]R[T7]|[O0][G69][T7]|[O0]J[T7]|[T7][E3][T7]|[T7][T7][A4]|MRD|MR[A4]|M[I1][E3]|[CK][A4][CK]|[CK][CK][A4]|[CK][G69]R|[CK][A4][G69]|[CK][O0][G69]|[G69][A4]R|[CK][N\\x{00D1}][CK]|[CK][CK]H|HDP|HP[T7]|HJP|[L1]PM|[L1][CK][T7]|[L1]R[CK]|FRR|[T7]R[O0]|[T7]R[L1]|P[A4]J|PJR|MM[G69]|M[A4]M|[S5Z][O0][B8]|[Z2]RR|PRR|P[N\\x{00D1}]D|PDJ|M[G69][L1]|M[O0][G69]|[N\\x{00D1}][E3][G69]|[S5Z][UV]D|[G69][I1][L1]|[UV][I1][O0]|M[T7][A4])$')
+        && !request.resource.data.n.matches('^(420|666|88.|.88|69.|.69|14[48]|911)$')
+        && request.resource.data.p is int && request.resource.data.p > 0 && request.resource.data.p <= 3000000 && request.resource.data.p % 5 == 0
+        && request.resource.data.t == request.time;
+      allow update, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

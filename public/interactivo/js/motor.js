@@ -26,8 +26,8 @@ precision highp float; precision highp int; precision highp sampler2DArray; prec
 in vec3 vP; in vec3 vN; in vec2 vU; in vec4 vC; flat in vec4 vMx;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 uniform sampler2DArray uTex,uDyn; uniform sampler2DShadow uSh; uniform mat4 uSVP; uniform vec3 uSunDir; uniform float uClip,uShT,uT; uniform vec3 uTint;
-uniform vec4 uRooms[7]; uniform vec4 uLP[24]; uniform vec4 uLC[24]; uniform ivec2 uLR[8]; uniform vec4 uPlano; uniform float uEsp; uniform mat4 uEVP; uniform sampler2D uETx; uniform vec3 uOjo;
-float cuarto(vec2 q){ for(int i=0;i<7;i++){ vec4 r=uRooms[i]; if(q.x>r.x&&q.x<r.z&&q.y>r.y&&q.y<r.w) return float(i+1); } return 0.; }
+uniform vec4 uRooms[8]; uniform vec4 uLP[28]; uniform vec4 uLC[28]; uniform ivec2 uLR[9]; uniform vec4 uPlano; uniform float uEsp; uniform mat4 uEVP; uniform sampler2D uETx; uniform vec3 uOjo;
+float cuarto(vec2 q){ for(int i=0;i<8;i++){ vec4 r=uRooms[i]; if(q.x>r.x&&q.x<r.z&&q.y>r.y&&q.y<r.w) return float(i+1); } return 0.; }
 void main(){
   ${corta ? 'if(vP.y>uClip||dot(uPlano,vec4(vP,1.))<0.) discard;' : ''}
   int fl=int(vMx.y*255.+.5); float tl=floor(vC.a*255.+.5);
@@ -45,7 +45,8 @@ void main(){
   float flag=0.; if((fl&1)!=0) flag=1.; else if((fl&2)!=0) flag=2.; else if((fl&8)!=0) flag=3.; else if((fl&16)!=0) flag=1.;
   if(uEsp>.5&&(fl&24)!=0){ /* reflejo: el punto se proyecta con la cámara espejada */
     vec4 h=uEVP*vec4(vP,1.); vec2 e=h.xy/h.w*.5+.5;
-    if(uEsp<1.5&&(fl&16)!=0){ a=textureLod(uETx,e,0.).rgb; flag=4.; }
+    if(uEsp>2.5){ if((fl&16)!=0){ a=textureLod(uETx,vU,0.).rgb; flag=4.; } }
+    else if(uEsp<1.5&&(fl&16)!=0){ a=textureLod(uETx,e,0.).rgb; flag=4.; }
     else if(uEsp>1.5&&(fl&8)!=0){ e+=vec2(sin(vP.x*9.+uT*1.3+vP.z*4.),cos(vP.z*11.-uT*1.1))*.006; float k=1.-abs(normalize(uOjo-vP).y); a=mix(a,textureLod(uETx,e,0.).rgb,.22+.6*k*k); } }
   o0=vec4(a,(room+flag*16.)/255.); o1=vec4(n*.5+.5,s); o2=vec4(L*.5,vMx.x);
 }`;
@@ -57,12 +58,12 @@ const SH_FS = `#version 300 es
 precision highp float; in float vY; uniform float uClip; void main(){ if(vY>uClip) discard; }`;
 
 const COMUN = `
-uniform sampler2D uC,uN,uL,uD; uniform vec3 uCam,uCF,uCR,uCU; uniform vec2 uNF; uniform vec2 uRes;
+uniform sampler2D uC,uN,uL,uD; uniform vec3 uCam,uCF,uCR,uCU; uniform vec2 uNF; uniform vec2 uRes; uniform float uMez;
 struct G{ vec3 a; float room; float flag; vec3 n; float s; vec3 l; float id; vec3 p; float d; };
 vec3 ray(vec2 c){ vec2 u=(c+.5)/uRes*2.-1.; return uCF+uCR*u.x+uCU*u.y; }
 vec3 pos(ivec2 c,float d){ return uCam+ray(vec2(c))/mix(uNF.x,uNF.y,d); }
 G lee(ivec2 c){ c=clamp(c,ivec2(0),ivec2(uRes)-1); G g; vec4 A=texelFetch(uC,c,0),B=texelFetch(uN,c,0),E=texelFetch(uL,c,0); g.d=texelFetch(uD,c,0).r;
-  float k=floor(A.a*255.+.5); g.room=mod(k,16.); g.flag=floor(k/16.); g.a=A.rgb; g.n=normalize(B.xyz*2.-1.); g.s=B.a; g.l=E.rgb*2.; g.id=floor(E.a*255.+.5); g.p=pos(c,g.d); return g; }`;
+  float k=floor(A.a*255.+.5); g.room=mod(k,16.); if(uMez>.5&&g.room<6.5) g.room=mod(g.room+uMez,7.); g.flag=floor(k/16.); g.a=A.rgb; g.n=normalize(B.xyz*2.-1.); g.s=B.a; g.l=E.rgb*2.; g.id=floor(E.a*255.+.5); g.p=pos(c,g.d); return g; }`;
 
 const AO_FS = `#version 300 es
 precision highp float; precision highp int;${COMUN}
@@ -80,7 +81,7 @@ void main(){
 /* ─────────── El dibujo ─────────── */
 const DIB_FS = `#version 300 es
 precision highp float; precision highp int;${COMUN}
-uniform sampler2D uAO,uPaint; uniform float uPx0,uPx,uT,uFocal,uNight,uAll; uniform vec3 uAmb,uSun,uBg,uBg2; uniform sampler2D uRuido; uniform vec2 uAnchor; uniform vec4 uKid;
+uniform sampler2D uAO,uPaint; uniform float uPx0,uPx,uT,uFocal,uNight,uAll; uniform vec3 uAmb,uSun,uBg,uBg2; uniform sampler2D uRuido; uniform int uModo; uniform vec2 uProf; uniform vec2 uAnchor; uniform vec4 uKid;
 out vec4 o;
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ return vec2(h1(p),h1(p+17.7)); }
@@ -103,7 +104,7 @@ vec2 borde(ivec2 c,G g,float w){
   return vec2(e,q);
 }
 vec3 fondo(vec3 dir){
-  float y=dir.y; vec3 c=mix(uBg,uBg2,smoothstep(-.05,.75,y));
+  float y=dir.y; vec3 c=mix(uBg,uBg2,smoothstep(-.05,.75,y)); if(uModo<0) return c;
   if(y>.02){ vec2 q=dir.xz/(y+.12)*1.1; float n=fbm(q+uT*.012); float k=smoothstep(.52,.56,n)*smoothstep(.02,.16,y); c=mix(c,mix(vec3(1.),vec3(.36,.38,.62),uNight),k*mix(.75,.35,uNight));
     vec2 sq=floor(q*26.); float st=step(.985,h1(sq))*uNight*(1.-k); vec2 sf=fract(q*26.)-.5; c+=st*smoothstep(.28,.0,length(sf)); }
   return c;
@@ -111,6 +112,17 @@ vec3 fondo(vec3 dir){
 void main(){
   ivec2 c=ivec2(gl_FragCoord.xy); G g=lee(c);
   float room=g.room; vec2 fc=gl_FragCoord.xy;
+  if(uModo>0&&(room<7.5||g.d>=1.)){ /* capas del motor, sin estilos: las palancas de la sala de máquinas */
+    if(g.d>=1.){ o=vec4(uModo==1?vec3(.98,.97,.94):vec3(.05,.07,.12),1.); return; }
+    vec2 e=borde(c,g,1.2*uPx); vec3 k; float ao=texture(uAO,(vec2(c)+.5)/uRes).r;
+    if(uModo==1) k=mix(vec3(.98,.97,.94),vec3(.10,.10,.18),max(e.x,e.y*.7));
+    else if(uModo==2) k=g.n*.5+.5;
+    else if(uModo==3){ float z=distance(g.p,uCam),q=clamp((z-uProf.x)/(uProf.y-uProf.x),0.,1.); k=.5+.5*cos(6.283*(q*.85+vec3(.0,.33,.60))); k*=.55+.45*fract(q*28.); }
+    else if(uModo==4){ vec3 L=uAmb*mix(.25,1.,ao)+uSun*g.s+g.l; k=L*.62; }
+    else if(uModo==5) k=g.a*(uAmb*mix(.42,1.,ao)+uSun*g.s+g.l);
+    else if(uModo==6){ float r=room; k=.5+.42*cos(6.283*(r*.137+vec3(.05,.38,.71))); k*=.7+.3*g.n.y; k=mix(k,k*.35,e.x); }
+    else { float i=g.id; k=.25+.75*vec3(h1(vec2(i,1.3)),h1(vec2(i,7.1)),h1(vec2(i,3.7))); k*=.72+.28*g.n.y; }
+    o=vec4(clamp(k,0.,1.),1.); return; }
   /* depósito: todo el cuarto se muestrea en bloques */
   float bl=max(2.,floor(3.*uPx+.5)); vec2 cel=floor((fc-mod(uAnchor,bl))/bl);
   bool px=false;
@@ -186,6 +198,11 @@ void main(){
     int bx=b.x,by=b.y; int v=((bx^by)&1)*8+(by&1)*4*0; float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); float th=(m[by*4+bx]+.5)/16.-.5;
     float N=6.; col=floor(pow(clamp(A,0.,1.),vec3(.85))*N+.5+th*.92)/N; col=pow(clamp(col,0.,1.),vec3(1./.85));
     if(px){ vec2 e=borde(c,g,bl); col=mix(col,vec3(.07,.09,.20),step(.5,e.x)*.95); if(e.x<.5&&e.y>.5) col=mix(col,min(col*1.35+.06,vec3(1.)),.65); }
+  }
+  else if(room>7.5){ /* sala de máquinas: plano sobre azul */
+    vec3 az=vec3(.055,.17,.34); vec2 e=borde(c,g,1.3*uPx); float w=1.2/ppm; vec2 f=abs(fract(q*2.+.5)-.5)/2., f5=abs(fract(q*.5+.5)-.5)*2.; float gr=max(step(f.x,w*.5),step(f.y,w*.5))*.16+max(step(f5.x,w),step(f5.y,w))*.22;
+    float sa=max(a.r,max(a.g,a.b))-min(a.r,min(a.g,a.b)); col=mix(az*(.55+t*.95),a*(.35+.75*t),g.flag==1.?1.:g.id<2.5?.10:mix(.22,.72,smoothstep(.28,.55,sa))); if(g.flag==1.) col=a; if(g.id<2.5) col+=vec3(.45,.75,1.)*gr;
+    float ht=abs(fract((q.x-q.y)*9.*kz)-.5)*2.; if(g.flag!=1.) col+=vec3(.3,.55,.85)*.16*smoothstep(.25,.1,ht)*smoothstep(.5,.2,t); col=mix(col,vec3(.80,.93,1.),max(e.x*.95,e.y*.65));
   }
   else { /* capilla: vitral */
     float sc=g.id<2.5?1.9:(g.flag==1.?0.:4.2); bool ob=g.id>2.5; vec2 e=borde(c,g,(ob?1.2:1.8)*uPx); col=satu(a,1.2)*L; if(g.flag==1.) col=a*1.08;
@@ -283,19 +300,20 @@ export class Motor {
       if (it.oculto || (sombra ? it.sinSombra : it.soloSombra && !refl)) continue; if (!sombra && !refl && corta !== (it.clip < 99)) continue;
       gl.uniformMatrix4fv(P.u.uM, false, it.m || ID); gl.uniform1f(P.u.uCut, it.corte === undefined ? 99 : it.corte); gl.uniform1f(P.u.uClip, it.clip === undefined ? 99 : it.clip);
       if (P.u.uTint) gl.uniform3fv(P.u.uTint, it.tinte || UNO);
-      gl.bindVertexArray(it.g.vao); gl.drawElements(gl.TRIANGLES, it.g.n, it.g.t, 0);
+      gl.bindVertexArray(it.g.vao); gl.drawElements(gl.TRIANGLES, it.g.n, it.g.t, 0); this.ndib++; this.ntri += it.g.n / 3;
     }
   }
   tex(P, n, u, t, tipo) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(tipo || gl.TEXTURE_2D, t); gl.uniform1i(P.u[n], u); }
   dibujar(e, items) {
-    const gl = this.gl, sd = e.sol; let P; this.reloj(true);
+    const gl = this.gl, sd = e.sol, casa = e.pantalla ? e.pantalla.items : items; let P; this.reloj(true); this.ndib = 0; this.ntri = 0;
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); this.par2 = (this.par2 || 0) + 1;
     if (!this.SVP || this.par2 % (this.q <= 0.61 ? 4 : 2) === 0) { /* sombras cuadro por medio, o uno de cada cuatro si la placa no da más */
       P = this.p.sh; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbS); gl.viewport(0, 0, this.shN, this.shN); gl.clear(gl.DEPTH_BUFFER_BIT);
       const c = e.centro, ex = e.radio, V = M.look([c[0] + sd[0] * 40, sd[1] * 40, c[2] + sd[2] * 40], [c[0], 0, c[2]], [0, 0, -1]); this.SVP = M.mul(M.ortho(-ex, ex, -ex, ex, 5, 80), V);
-      gl.uniformMatrix4fv(P.u.uVP, false, this.SVP); gl.uniform1f(P.u.uT, e.t); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); this.lote(P, items, true); gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.uniformMatrix4fv(P.u.uVP, false, this.SVP); gl.uniform1f(P.u.uT, e.t); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); this.lote(P, casa, true); gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    if (e.reflejo) { if (!this.B) this.B = this.conjunto(Math.ceil(this.W * 0.6), Math.ceil(this.H * 0.6)); this.escena({ ...e, ...e.reflejo }, items, this.B, true); }
+    if (e.pantalla) { if (!this.B) this.B = this.conjunto(Math.ceil(this.W * 0.6), Math.ceil(this.H * 0.6)); if (this.par2 & 1 || !e.pantalla.hecho) this.escena({ ...e, ...e.pantalla }, casa, this.B, false); }
+    else if (e.reflejo) { if (!this.B) this.B = this.conjunto(Math.ceil(this.W * 0.6), Math.ceil(this.H * 0.6)); this.escena({ ...e, ...e.reflejo }, items, this.B, true); }
     this.escena(e, items, this.A, false);
     P = this.p.out; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); this.tex(P, 'uC', 0, this.A.tg[5]); gl.uniform2f(P.u.uRes, this.W, this.H); gl.uniform2f(P.u.uOut, this.cv.width, this.cv.height); gl.uniform1f(P.u.uFade, e.velo || 0); gl.uniform3fv(P.u.uFadeC, e.bg); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null); this.reloj(false);
@@ -304,7 +322,7 @@ export class Motor {
   escena(e, items, C, refl) {
     const gl = this.gl, { W, H, tg } = C; let P;
     gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, C.fbG); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.CULL_FACE);
-    const esp = !refl && e.reflejo ? e.reflejo : null;
+    const esp = refl || C === this.B ? null : e.pantalla ? { tipo: 3, VP: ID } : e.reflejo || null;
     for (const corta of refl ? [true] : [false, true]) { if (corta && !refl && !items.some((i) => i.clip < 99)) break;
       P = corta ? this.p.geoC : this.p.geo; gl.useProgram(P.p); this.tex(P, 'uTex', 0, this.tx, gl.TEXTURE_2D_ARRAY); this.tex(P, 'uDyn', 1, this.dy, gl.TEXTURE_2D_ARRAY); this.tex(P, 'uSh', 2, this.txS); this.tex(P, 'uETx', 3, esp ? this.B.tg[5] : this.ruido);
       gl.uniformMatrix4fv(P.u.uVP, false, e.VP); gl.uniformMatrix4fv(P.u.uSVP, false, this.SVP); gl.uniform3fv(P.u.uSunDir, e.sol); gl.uniform1f(P.u.uShT, 1 / this.shN); gl.uniform1f(P.u.uT, e.t); gl.uniform4fv(P.u.uRooms, e.cuartos);
@@ -314,7 +332,7 @@ export class Motor {
     const comun = (P) => { gl.useProgram(P.p); this.tex(P, 'uC', 0, tg[0]); this.tex(P, 'uN', 1, tg[1]); this.tex(P, 'uL', 2, tg[2]); this.tex(P, 'uD', 3, tg[3]); gl.uniform3fv(P.u.uCF, e.eje.f); gl.uniform3fv(P.u.uCR, e.eje.r); gl.uniform3fv(P.u.uCU, e.eje.u); gl.uniform2f(P.u.uNF, 1 / e.eje.n, 1 / e.eje.l); gl.uniform2f(P.u.uRes, W, H); gl.uniform3fv(P.u.uCam, e.cam); gl.uniform1f(P.u.uFocal, H / 2 / Math.tan(e.fov / 2)); };
     P = this.p.ao; gl.bindFramebuffer(gl.FRAMEBUFFER, C.fbA); gl.viewport(0, 0, Math.ceil(W / 3), Math.ceil(H / 3)); comun(P); gl.drawArrays(gl.TRIANGLES, 0, 3);
     P = this.p.dib; gl.bindFramebuffer(gl.FRAMEBUFFER, C.fbD); gl.viewport(0, 0, W, H); comun(P); this.tex(P, 'uAO', 4, tg[4]); this.tex(P, 'uPaint', 5, this.pinta); this.tex(P, 'uRuido', 6, this.ruido);
-    const px = W / this.css[0]; gl.uniform1f(P.u.uPx0, px); gl.uniform1f(P.u.uPx, px * e.trazo); gl.uniform1f(P.u.uT, e.t); gl.uniform1f(P.u.uNight, e.noche); gl.uniform1f(P.u.uAll, e.todo); gl.uniform3fv(P.u.uAmb, e.amb); gl.uniform3fv(P.u.uSun, e.solC); gl.uniform3fv(P.u.uBg, e.bg); gl.uniform3fv(P.u.uBg2, e.bg2); gl.uniform4fv(P.u.uKid, e.chicos);
+    const px = W / this.css[0]; gl.uniform1f(P.u.uPx0, px); gl.uniform1f(P.u.uPx, px * e.trazo); gl.uniform1f(P.u.uT, e.t); gl.uniform1f(P.u.uNight, e.noche); gl.uniform1f(P.u.uAll, e.mezcla ? 1 : e.todo); gl.uniform1f(P.u.uMez, e.mezcla || 0); gl.uniform1i(P.u.uModo, e.modo || 0); gl.uniform2f(P.u.uProf, e.prof ? e.prof[0] : 20, e.prof ? e.prof[1] : 60); gl.uniform3fv(P.u.uAmb, e.amb); gl.uniform3fv(P.u.uSun, e.solC); gl.uniform3fv(P.u.uBg, e.bg); gl.uniform3fv(P.u.uBg2, e.bg2); gl.uniform4fv(P.u.uKid, e.chicos);
     const an = M.pt(e.VP, [0, 0, 0]); gl.uniform2f(P.u.uAnchor, e.fpv ? 0 : (an[0] * 0.5 + 0.5) * W, e.fpv ? 0 : (an[1] * 0.5 + 0.5) * H); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
