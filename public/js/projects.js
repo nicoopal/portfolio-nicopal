@@ -49,20 +49,20 @@ window.PROJECTS = {
     live: 'https://pals-toolkit.web.app',
     name: ['Pals Toolkit', 'Pals Toolkit'],
     tagline: [
-      'Dieciséis herramientas de oficina en una sola página: desbloquear planillas, unir y comprimir PDFs, convertir videos e imágenes. Los archivos nunca salen de tu computadora.',
-      'Sixteen office tools on a single page: unlock spreadsheets, merge and compress PDFs, convert videos and images. Your files never leave your computer.'
+      'Treinta y cuatro herramientas de oficina en una sola página: desbloquear planillas, unir y firmar PDFs, comprimir videos, quitar fondos y transcribir audio con IA. Los archivos nunca salen de tu computadora.',
+      'Thirty-four office tools on a single page: unlock spreadsheets, merge and sign PDFs, compress videos, remove backgrounds and transcribe audio with AI. Your files never leave your computer.'
     ],
     how: [
-      'Un único archivo HTML, sin backend: todo el procesamiento ocurre en el navegador. Tiene nueve temas visuales, de un editorial color hueso a una terminal verde, porque una herramienta propia también puede ser divertida de usar.',
-      'A single HTML file with no backend: all the processing happens in the browser. It has nine visual themes, from bone-coloured editorial to a green terminal, because a tool of your own can also be fun to use.'
+      'Un único archivo HTML, sin backend: todo el procesamiento ocurre en el navegador, funciona sin internet y se instala como app. Se busca cualquier herramienta con Ctrl+K y tiene diez temas visuales, de un editorial color hueso a una terminal verde, más uno que inventa una paleta al azar, porque una herramienta propia también puede ser divertida de usar.',
+      'A single HTML file with no backend: all the processing happens in the browser, it works offline and installs as an app. Any tool is one Ctrl+K away, and it has ten visual themes, from bone-coloured editorial to a green terminal, plus one that invents a random palette, because a tool of your own can also be fun to use.'
     ],
     points: [
       ['<b>Un .xlsx es un ZIP.</b> Para desbloquear las hojas de un Excel o un Word no hace falta adivinar ninguna contraseña: abre el archivo, borra la etiqueta de protección del XML y lo vuelve a armar. El original no se toca.', '<b>An .xlsx is a ZIP.</b> Unlocking the sheets of an Excel or Word file needs no password guessing: it opens the file, removes the protection tag from the XML and zips it back up. The original is never touched.'],
-      ['<b>FFmpeg compilado a WebAssembly.</b> Convierte, comprime y saca GIF con una paleta calculada para cada clip, todo dentro de la pestaña. El video nunca se sube a ningún lado.', '<b>FFmpeg compiled to WebAssembly.</b> It converts, compresses and makes GIFs with a palette computed for each clip, all inside the tab. The video is never uploaded anywhere.'],
-      ['<b>La página trae su propio servidor.</b> Bajar videos necesita algo más que un navegador, así que el HTML lleva adentro un pequeño servidor en Python y los lanzadores para Windows y Mac, y los entrega con un clic.', '<b>The page ships its own server.</b> Downloading videos needs more than a browser, so the HTML carries a small Python server plus launchers for Windows and Mac inside it, and hands them over in one click.']
+      ['<b>IA que corre en la pestaña.</b> Quitar el fondo de una foto, leer el texto de una imagen o transcribir un audio con Whisper: los modelos se bajan una sola vez, quedan guardados y trabajan sin mandar nada a ningún servidor.', '<b>AI that runs in the tab.</b> Removing a photo\'s background, reading the text in an image or transcribing audio with Whisper: the models download once, stay cached and work without sending anything to any server.'],
+      ['<b>El video usa la placa de la computadora.</b> Comprime y convierte con WebCodecs, la aceleración por hardware del navegador, y se le puede pedir un peso final ("que pese 16 MB"). FFmpeg en WebAssembly queda de respaldo para los formatos raros.', '<b>Video uses the computer\'s hardware.</b> It compresses and converts with WebCodecs, the browser\'s hardware acceleration, and you can ask for a target size ("make it 16 MB"). FFmpeg compiled to WebAssembly stays as a fallback for unusual formats.']
     ],
-    stack: ['JavaScript', 'pdf-lib', 'PDF.js', 'JSZip', 'FFmpeg.wasm', 'Python', 'Firebase Hosting'],
-    facts: [['16', ['herramientas', 'tools']], ['9', ['temas visuales', 'visual themes']], ['0', ['archivos subidos', 'files uploaded']]]
+    stack: ['JavaScript', 'pdf-lib', 'PDF.js', 'WebCodecs', 'FFmpeg.wasm', 'Transformers.js', 'Tesseract.js', 'Service Worker', 'Firebase Hosting'],
+    facts: [['34', ['herramientas', 'tools']], ['10', ['temas visuales', 'visual themes']], ['0', ['archivos subidos', 'files uploaded']]]
   },
   split: {
     skin: 's-split', flip: true, short: ['Separador por región', 'Region splitter'],

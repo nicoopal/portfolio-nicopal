@@ -120,11 +120,14 @@
       { n: '06', cat: 'PDF', name: ['Unir PDFs', 'Merge PDFs'], files: [['contrato.pdf', 'contract.pdf'], ['anexo.pdf', 'annex.pdf'], ['firmas.pdf', 'signatures.pdf']],
         steps: [['pdf-lib: copiar 12 páginas', 'pdf-lib: copy 12 pages'], ['En el orden en que los soltaste', 'In the order you dropped them'], ['Guardar sin subir nada', 'Save without uploading anything']],
         out: ['unido.pdf · 12 páginas', 'merged.pdf · 12 pages'] },
-      { n: '13', cat: 'Video', name: ['Comprimir video', 'Compress video'], files: [['reunion.mov · 84 MB', 'meeting.mov · 84 MB']],
-        steps: [['Cargar FFmpeg en WebAssembly', 'Load FFmpeg as WebAssembly'], ['Recodificar a H.264 en la pestaña', 'Re-encode to H.264 in the tab'], ['84 MB → 11 MB', '84 MB → 11 MB']],
-        out: ['reunion.mp4 · 11 MB', 'meeting.mp4 · 11 MB'] }
+      { n: '20', cat: 'Video', name: ['Comprimir video', 'Compress video'], files: [['reunion.mov · 84 MB', 'meeting.mov · 84 MB']],
+        steps: [['Objetivo: que pese 11 MB', 'Target: make it 11 MB'], ['Recodificar con WebCodecs, por hardware', 'Re-encode with WebCodecs, on the hardware'], ['84 MB → 11 MB', '84 MB → 11 MB']],
+        out: ['reunion.mp4 · 11 MB', 'meeting.mp4 · 11 MB'] },
+      { n: '25', cat: ['IA', 'AI'], name: ['Quitar fondo', 'Remove background'], files: [['retrato.jpg', 'portrait.jpg']],
+        steps: [['Modelo RMBG-1.4 · ya en caché', 'RMBG-1.4 model · already cached'], ['Separar a la persona del fondo, en la pestaña', 'Cut the person from the background, in the tab'], ['Listo en 2,4 s', 'Done in 2.4 s']],
+        out: ['retrato_sin_fondo.png', 'portrait_no_background.png'] }
     ];
-    el.innerHTML = `<div class="kit k-bone"><aside class="kit-side"><div class="kit-brand"><b>TOOLKIT</b><small>● LOCAL-FIRST</small></div><ul>${TOOLS.map((t, i) => `<li><button type="button" data-i="${i}"><i>${t.n}</i>${T(t.name[0], t.name[1])}</button></li>`).join('')}<li class="more"><i>+13</i>${T('herramientas más', 'more tools')}</li></ul></aside><section class="kit-main"><div class="kit-top"><span class="kit-crumb"></span><button type="button" class="kit-theme"></button></div><div class="kit-body"></div></section></div>`;
+    el.innerHTML = `<div class="kit k-bone"><aside class="kit-side"><div class="kit-brand"><b>TOOLKIT</b><small>● LOCAL-FIRST</small></div><ul>${TOOLS.map((t, i) => `<li><button type="button" data-i="${i}"><i>${t.n}</i>${T(t.name[0], t.name[1])}</button></li>`).join('')}<li class="more"><i>+30</i>${T('herramientas más', 'more tools')}</li></ul></aside><section class="kit-main"><div class="kit-top"><span class="kit-crumb"></span><button type="button" class="kit-theme"></button></div><div class="kit-body"></div></section></div>`;
     el.style.minHeight = '0';
     const root = el.querySelector('.kit'), body = el.querySelector('.kit-body'), crumb = el.querySelector('.kit-crumb'), themeBtn = el.querySelector('.kit-theme');
     const btns = [...el.querySelectorAll('.kit-side button')];
@@ -133,7 +136,7 @@
       const t = TOOLS[ti];
       root.className = 'kit ' + THEMES[th][0];
       btns.forEach((b, i) => b.classList.toggle('on', i === ti));
-      crumb.innerHTML = `<b>${t.n}</b>${t.cat}`;
+      crumb.innerHTML = `<b>${t.n}</b>${Array.isArray(t.cat) ? tx(t.cat[0], t.cat[1]) : t.cat}`;
       themeBtn.innerHTML = `${tx('Tema', 'Theme')}: ${THEMES[th][1]} ▾`;
       body.innerHTML = `<h5>${tx(t.name[0], t.name[1])}</h5>
         <div class="kit-drop${phase ? ' has' : ''}">${phase ? t.files.map((f) => `<span class="kit-file${phase === 1 ? ' in' : ''}">${tx(f[0], f[1])}${t.lock ? `<small>${phase >= 3 ? tx('libre', 'unlocked') : tx('protegida', 'protected')}</small>` : ''}</span>`).join('') : `<em>↑</em>${tx('Soltá tus archivos acá', 'Drop your files here')}`}</div>
