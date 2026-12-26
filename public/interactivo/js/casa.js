@@ -1,0 +1,254 @@
+/* La casa: terreno, muros, muebles, choques y puntos de interés.
+   x crece hacia el este, z hacia el sur; 1 unidad = 1 metro. */
+import { Malla, M, F, rng } from './mate.js';
+import { CAPA as K, VIVA } from './pintura.js';
+
+export const CUARTOS = [
+  { id: 'jardin', n: ['El jardín', 'The garden'], sub: ['Gouache', 'Gouache'] },
+  { id: 'hall', r: [-3, -0.5, 4, 8], n: ['La entrada', 'The hallway'], sub: ['Gouache tibio', 'Warm gouache'] },
+  { id: 'taller', r: [-12, -8, -3, -0.5], n: ['El taller', 'The workshop'], sub: ['Plano técnico sobre planilla', 'Technical drawing on a spreadsheet'] },
+  { id: 'biblioteca', r: [-3, -8, 4, -0.5], n: ['La biblioteca', 'The library'], sub: ['Grabado coloreado a mano', 'Hand-tinted engraving'] },
+  { id: 'chicos', r: [4, -8, 12, -0.5], n: ['El cuarto de los chicos', "The kids' room"], sub: ['Libro para colorear', 'Colouring book'] },
+  { id: 'ocio', r: [-12, -0.5, -3, 8], n: ['La sala de ocio', 'The den'], sub: ['Risografía', 'Risograph print'] },
+  { id: 'descargas', r: [4, -0.5, 12, 8], n: ['El depósito de descargas', 'The download depot'], sub: ['Píxeles y tramado', 'Pixels and dithering'] },
+  { id: 'capilla', r: [-20, 5, -15, 11], n: ['La capilla', 'The chapel'], sub: ['Vitral', 'Stained glass'] }
+];
+export const ISLA = [-23, -11.5, 17, 17];
+export const SUELO = -0.12;
+export const cuartoDe = (x, z) => { for (let i = 1; i < 8; i++) { const r = CUARTOS[i].r; if (x > r[0] && x < r[2] && z > r[1] && z < r[3]) return i; } return 0; };
+export const PINTA = { w: 64, h: 60 };
+
+const COLM = ['#ef9a72', '#f6dcae', '#ffffff', '#5b8a76', '#ffe39a', '#ff8d5c', '#68b6ea', '#6f8fd0'];
+
+export function construir(motor, movil) {
+  const S = new Malla(), Pi = new Malla(), items = [], muros = {}, solidos = [], luces = [], puntos = [], vivos = [];
+  const sol = (x0, z0, x1, z1, bajo) => solidos.push([x0, z0, x1, z1, bajo ? 1 : 0]);
+  const solC = (x, z, w, d) => sol(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+  const punto = (o) => puntos.push(o);
+  const luz = (room, x, y, z, r, c, siempre) => luces.push({ room, p: [x, y, z, r], c, siempre });
+  const din = (fn, upd, extra) => { const m = new Malla(); fn(m); const it = { g: motor.malla(m), m: M.id(), upd, ...extra }; items.push(it); vivos.push(it); return it; };
+  const suelo = (r, layer, esc, c, y = 0, id = 1) => { Pi.obj(id).c(c || '#ffffff').t(layer); const [a, b, e, f] = r; Pi.quad([[a, y, f], [e, y, f], [e, y, b], [a, y, b]], [0, 1, 0], [[a / esc, -f / esc], [e / esc, -f / esc], [e / esc, -b / esc], [a / esc, -b / esc]]); Pi.t(); };
+
+  /* ───── Terreno ───── */
+  { const [a, b, e, f] = ISLA, k = 2.2, pol = [[a + k, b], [e - k, b], [e - 0.6, b + 0.6], [e, b + k], [e, f - k], [e - 0.6, f - 0.6], [e - k, f], [a + k, f], [a + 0.6, f - 0.6], [a, f - k], [a, b + k], [a + 0.6, b + 0.6]];
+    Pi.obj(3).c('#ffffff').t(K.pasto); const c = pol.map((p) => Pi.vtx(p[0], SUELO, p[1], 0, 1, 0, p[0] / 5, p[1] / 5)); for (let i = 1; i < c.length - 1; i++) Pi.tri(c[0], c[i], c[i + 1]);
+    pol.forEach((p, i) => { const q = pol[(i + 1) % pol.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); Pi.obj(4).c('#7db85c').t(); Pi.quad([[p[0], SUELO - 0.28, p[1]], [q[0], SUELO - 0.28, q[1]], [q[0], SUELO, q[1]], [p[0], SUELO, p[1]]], [dz, 0, -dx]); Pi.obj(5).c('#ffffff').t(K.tierra); Pi.quad([[p[0], -2.2, p[1]], [q[0], -2.2, q[1]], [q[0], SUELO - 0.28, q[1]], [p[0], SUELO - 0.28, p[1]]], [dz, 0, -dx], [[0, 0], [L / 3, 0], [L / 3, 1], [0, 1]]); }); Pi.t(); }
+  /* basamento de la casa y la capilla */
+  S.obj(6).c('#d9c7a2').box(-4 + 4, -0.13, 0, 24.7, 0.115, 16.7); S.box(-17.5, -0.13, 8, 5.6, 0.115, 6.6);
+
+  /* ───── Pisos ───── */
+  suelo([-3, -0.5, 4, 8], K.tablas, 3); suelo([-12, -8, -3, -0.5], undefined, 1, '#ffffff'); suelo([-3, -8, 4, -0.5], K.parquet, 3); suelo([4, -8, 12, -0.5], undefined, 1, '#ffd9a0'); suelo([-12, -0.5, -3, 8], K.damero, 3); suelo([4, -0.5, 12, 8], K.cemento, 2); suelo([-20, 5, -15, 11], undefined, 1, '#8b84c9');
+
+  /* ───── Muros ───── */
+  const TH = 0.16;
+  function muro(n, eje, en, de, a, rn, rp, ab = [], h = 2.6, ext = [TH / 2, TH / 2]) {
+    if (n[0] === 'i') { const b = eje === 'z' ? 8 : 12; ext = [de <= -b ? -TH / 2 : TH / 2, a >= b ? -TH / 2 : TH / 2]; if (eje === 'x') ext = ext.map((v) => v - 0.006); }
+    const m = new Malla(); m.obj(2); const cortes = [...ab].sort((p, q) => p.c - q.c); let u = de - ext[0];
+    const caja = (p, q, y, hh, fl) => { if (q - p < 0.01) return; m.f(fl); const c = (p + q) / 2, w = q - p; if (eje === 'x') m.c('#d9c7a2').box(c, y, en, w, hh, TH, { nz: COLM[rn], pz: COLM[rp], px: '#f6e6c6', nx: '#f6e6c6', tapa: 1 }); else m.c('#d9c7a2').box(en, y, c, TH, hh, w, { nx: COLM[rn], px: COLM[rp], pz: '#f6e6c6', nz: '#f6e6c6', tapa: 1 }); m.f(0); };
+    for (const o of cortes) { const p = o.c - o.w / 2, q = o.c + o.w / 2; caja(u, p, 0, h); if (o.v) { caja(p, q, 0, 0.95); caja(p, q, 2.05, h - 2.05, F.DINTEL); m.c('#fffaf0').f(F.DINTEL); const mr = (c, y, w, hh, t = 0.05) => (eje === 'x' ? m.box(c, y, en, w, hh, t) : m.box(en, y, c, t, hh, w)); mr(o.c, 0.95, 0.05, 1.1); mr(o.c, 1.5, o.w, 0.05); mr(o.c, 0.95, o.w, 0.06, 0.24); m.f(0).obj(2); } else caja(p, q, 2.1, h - 2.1, F.DINTEL); u = q; }
+    caja(u, a + ext[1], 0, h);
+    let v = de; const solM = (p, q) => (eje === 'x' ? sol(p, en - TH / 2, q, en + TH / 2) : sol(en - TH / 2, p, en + TH / 2, q));
+    for (const o of cortes) if (!o.v) { solM(v - TH / 2, o.c - o.w / 2); v = o.c + o.w / 2; } solM(v, a + TH / 2);
+    const it = { g: motor.malla(m), corte: h, h, eje, en, de, a, rn, rp, deco: null, hmax: h }; items.push(it); muros[n] = it; return it;
+  }
+  const deco = (n, fn) => { const m = new Malla(); fn(m); const it = { g: motor.malla(m), clip: 99 }; items.push(it); (muros[n].decos = muros[n].decos || []).push(it); };
+  const V = (c, w = 1.5) => ({ c, w, v: 1 }), D = (c, w = 1.25) => ({ c, w });
+  muro('nT', 'x', -8, -12, -3, 0, 2, [V(-11.05, 0.9)]); muro('nB', 'x', -8, -3, 4, 0, 3, [], 2.6, [0, 0]); muro('nK', 'x', -8, 4, 12, 0, 4, [V(8.6, 1.5)]);
+  muro('wT', 'z', -12, -8, -0.5, 0, 2, []); muro('wO', 'z', -12, -0.5, 8, 0, 5, [D(4)], 2.6, [0, TH / 2]);
+  muro('sO', 'x', 8, -12, -3, 5, 0, [V(-9.6), V(-5.6)]); muro('sH', 'x', 8, -3, 4, 1, 0, [D(0.5, 1.5), V(-1.7, 1.1), V(2.7, 1.1)], 2.6, [0, 0]); muro('sD', 'x', 8, 4, 12, 6, 0, [V(6.4), V(9.8)]);
+  muro('eK', 'z', 12, -8, -0.5, 4, 0, [V(-4.2, 1.8)]); muro('eD', 'z', 12, -0.5, 8, 6, 0, [V(3.8, 1.8)], 2.6, [0, TH / 2]);
+  muro('iTB', 'z', -3, -8, -0.5, 2, 3, [D(-4)]); muro('iBK', 'z', 4, -8, -0.5, 3, 4, [D(-4)]); muro('iOH', 'z', -3, -0.5, 8, 5, 1, [D(4)]); muro('iHD', 'z', 4, -0.5, 8, 1, 6, [D(4)]);
+  muro('iTO', 'x', -0.5, -12, -3, 2, 5, [D(-7.5)]); muro('iBH', 'x', -0.5, -3, 4, 3, 1, [D(0.5)]); muro('iKD', 'x', -0.5, 4, 12, 4, 6, [D(8)]);
+  muro('cN', 'x', 5, -20, -15, 0, 7, [], 4.3); muro('cW', 'z', -20, 5, 11, 0, 7, [V(7), V(9.3)], 3.2); muro('cS', 'x', 11, -20, -15, 7, 0, [], 2.6); muro('cE', 'z', -15, 5, 11, 7, 0, [D(8, 1.5)], 2.6);
+
+  /* ───── Muebles comunes ───── */
+  const mesa = (x, z, w, d, h, c, pata = c, t = 0.06) => { S.obj().c(c).box(x, h - t, z, w, t, d); S.c(pata); for (const a of [-1, 1]) for (const b of [-1, 1]) S.box(x + a * (w / 2 - 0.06), 0, z + b * (d / 2 - 0.06), 0.07, h - t, 0.07); solC(x, z, w, d); };
+  const planta = (x, z, e = 1, mac = '#d9683f', y = 0) => { S.obj().c(mac).cyl(x, y, z, 0.15 * e, 0.21 * e, 0.32 * e, 14); S.obj(); const r = rng((x * 71 + z * 13) | 0); for (let i = 0; i < 11; i++) { const a = r() * 6.28, L = (0.35 + r() * 0.35) * e, h = (0.45 + r() * 0.55) * e; S.sway = 0.5; S.c(i & 1 ? '#3f9a56' : '#2f7d4c'); S.push(M.chain(M.t(x, y + 0.3 * e, z), M.ry(a), M.rx(0.35 + r() * 0.6))); S.ball(0, h * 0.62, 0, 0.09 * e, h * 0.55, 0.025 * e, 8, 6); S.pop(); void L; } S.sway = 0; if (!y) solC(x, z, 0.4 * e, 0.4 * e); };
+  const lampara = (x, y, z, h, c, room, col, r = 3.4) => { S.obj().c('#3a3344').cyl(x, y, z, 0.13, 0.13, 0.03, 14); S.rod([x, y, z], [x, y + h, z], 0.016); S.obj().f(F.LUZ).c(c).cyl(x, y + h - 0.02, z, 0.2, 0.12, 0.24, 16, false).f(0); luz(room, x, y + h + 0.05, z, r, col); };
+  const silla = (x, z, ry, c, as = 0.44) => S.at(x, 0, z, ry, (m) => { m.obj().c(c).box(0, as - 0.05, 0, 0.44, 0.06, 0.44); m.box(0, as, -0.2, 0.44, 0.5, 0.05); for (const a of [-0.18, 0.18]) for (const b of [-0.18, 0.18]) m.box(a, 0, b, 0.045, as - 0.05, 0.045); solC(x, z, 0.44, 0.44); });
+  const caja = (x, y, z, s, ry = 0, c = '#ffffff', t = K.caja) => S.at(x, y, z, ry, (m) => m.obj().c(c).t(t).box(0, 0, 0, s, s * 0.86, s).t());
+
+  /* ═════ HALL ═════ */
+  S.obj().c('#ffffff').t(K.alfombraHall).disc(0.5, 0.012, 4, 1.62, 48).t();
+  S.obj().c('#b5432f').box(0.5, 0, 7.45, 1.3, 0.02, 0.7); /* felpudo */
+  /* la caja de herramientas: el primer proyecto */
+  mesa(-1.75, 0.15, 1.7, 0.7, 0.78, '#b9793f', '#8a5429'); S.at(-1.75, 0.78, 0.17, 0.06, (m) => { m.obj().c('#d8352a').box(0, 0, 0, 0.86, 0.3, 0.42); m.c('#f0b23e').box(0, 0.13, 0.215, 0.12, 0.1, 0.02); m.obj().c('#b32419').box(0, 0.3, -0.2, 0.86, 0.26, 0.04); m.obj().c('#7d8794'); m.push(M.chain(M.t(-0.22, 0.24, 0), M.rz(0.4))).box(0, 0, 0, 0.06, 0.42, 0.03).box(0, 0.38, 0, 0.16, 0.12, 0.035).pop(); m.obj().c('#f0b23e').push(M.chain(M.t(0.12, 0.22, 0.05), M.rz(-0.35))).cyl(0, 0, 0, 0.035, 0.03, 0.24, 10); m.c('#8a94a3').cyl(0, 0.24, 0, 0.012, 0.012, 0.2, 8).pop(); m.obj().c('#0f7b4f').push(M.chain(M.t(0.3, 0.24, -0.06), M.rz(-0.1))).box(0, 0, 0, 0.09, 0.34, 0.09).pop(); });
+  punto({ id: 'kit', room: 1, pos: [-1.75, 1.75, 0.2], st: [-1.5, 1.15], caja: [-2.6, -0.2, -0.9, 0.6, 1.5] });
+  /* afiche "quién soy" + consola */
+  deco('iBH', (m) => { m.obj().c('#5a3217').box(2.55, 1.0, -0.4, 1.3, 1.3, 0.06); m.obj().pic(2.55, 1.65, -0.36, 1.18, 1.18, K.afiche); for (const [x, y, s, c] of [[-2.5, 1.75, 0.42, '#e0633a'], [-1.95, 1.95, 0.32, '#1d5f78'], [-1.5, 1.6, 0.36, '#0f7b4f'], [-1.0, 1.9, 0.3, '#f0b23e']]) { m.obj().c('#fff6e2').box(x, y - s / 2, -0.4, s, s, 0.04); m.obj().c(c).pic(x, y, -0.375, s * 0.66, s * 0.66); } });
+  mesa(2.55, 0.0, 1.3, 0.42, 0.72, '#8a5429'); planta(3.05, 0.0, 0.6, '#1d5f78', 0.72); S.obj().c('#f3e3c3').box(2.2, 0.72, 0.02, 0.34, 0.05, 0.24); S.obj().c('#e0633a').box(2.2, 0.77, 0.02, 0.3, 0.05, 0.22);
+  punto({ id: 'yo', info: 1, room: 1, pos: [2.55, 2.2, -0.1], st: [2.5, 0.85], caja: [1.8, -0.6, 3.3, 0.25, 2.5] });
+  /* corcho */
+  deco('iOH', (m) => { m.obj().c('#7a4a22').box(-2.9, 0.92, 1.65, 0.06, 1.36, 1.56); m.obj().pic(-2.862, 1.6, 1.65, 1.44, 1.24, K.corcho, 'x'); });
+  punto({ id: 'metodo', info: 1, room: 1, pos: [-2.7, 2.35, 1.65], st: [-2.1, 1.7], caja: [-3.1, 0.9, -2.7, 2.4, 2.5] });
+  S.obj().c('#8a5429').box(-2.68, 0, 6.3, 0.42, 0.42, 1.5); S.obj().c('#1d5f78').soft(-2.68, 0.42, 6.3, 0.4, 0.1, 1.45, 0.05); solC(-2.7, 6.3, 0.46, 1.5); deco('iOH', (m) => { m.obj().c('#8a5429').box(-2.89, 1.62, 6.3, 0.05, 0.09, 1.5); [['#0f7b4f', 5.8], ['#f0b23e', 6.3], ['#b5432f', 6.75]].forEach(([c, z], i) => { m.obj().c('#5a3217').rod([-2.88, 1.66, z], [-2.76, 1.7, z], 0.018); if (i < 2) m.obj().c(c).soft(-2.77, 0.95, z, 0.16, 0.74, 0.36, 0.07); else m.obj().c(c).ball(-2.78, 1.72, z, 0.12, 0.09, 0.15); }); });
+  for (const [z, c] of [[5.9, '#e0633a'], [6.12, '#e0633a']]) S.obj().c(c).soft(-2.3, 0, z, 0.24, 0.1, 0.11, 0.045);
+  planta(3.5, 7.3, 1.25); planta(3.45, 5.7, 0.8, '#0f7b4f'); lampara(3.55, 0, 2.2, 1.45, '#ffe2a0', 1, [1.0, 0.72, 0.42], 5.5); solC(3.55, 2.2, 0.3, 0.3); luz(1, 0.3, 2.3, 4.2, 6, [0.85, 0.62, 0.38]);
+
+  /* ═════ TALLER ═════ */
+  /* separador por región: entra una hoja, salen bandejas */
+  S.at(-9.9, 0, -7.35, 0, (m) => { m.obj().c('#ffffff').box(0, 0, 0, 1.9, 0.62, 0.7); m.obj().c('#0f7b4f').box(0, 0.62, -0.05, 1.5, 0.7, 0.5); m.c('#ffffff').box(0, 0.86, 0.205, 1.2, 0.16, 0.03); m.obj(); m.push(M.chain(M.t(0, 1.3, -0.06), M.rx(-0.25))).pic(0, 0.48, 0, 1.0, 1.0, K.hoja).pop(); ['#f0b23e', '#38bdf8', '#e0633a', '#0f7b4f', '#8b5cc7'].forEach((c, i) => { const x = -0.74 + i * 0.37; m.obj().c(c).box(x, 0.36, 0.5, 0.32, 0.05, 0.36); m.box(x, 0.41, 0.66, 0.32, 0.1, 0.03); m.obj().c('#ffffff').box(x, 0.41, 0.48, 0.24, 0.03 + 0.02 * ((i * 3) % 4), 0.28); }); });
+  solC(-9.9, -7.25, 1.9, 1.1); punto({ id: 'split', room: 2, pos: [-9.9, 2.5, -7.3], st: [-9.9, -6.1], caja: [-10.9, -7.8, -8.9, -6.6, 2.2] });
+  /* tablero de salidas */
+  deco('nT', (m) => { m.obj().c('#0b5c3a').box(-6.9, 1.12, -7.86, 2.05, 1.32, 0.12); m.obj().f(F.LUZ).pic(-6.9, 1.78, -7.79, 1.9, 1.18, VIVA.salidas).f(0); });
+  S.obj().c('#ffffff').box(-6.9, 0, -7.6, 1.9, 0.44, 0.5); for (let i = 0; i < 3; i++) S.obj().c(['#0f7b4f', '#ffffff', '#f0b23e'][i]).soft(-7.5 + i * 0.6, 0.44, -7.6, 0.54, 0.1, 0.46, 0.04); solC(-6.9, -7.6, 1.9, 0.5);
+  punto({ id: 'gantt', room: 2, pos: [-6.9, 2.75, -7.5], st: [-6.9, -6.7], caja: [-7.95, -8, -5.85, -7.3, 2.5] });
+  /* control de lotes: consola con palanca y barrera */
+  S.at(-4.45, 0, -7.3, 0, (m) => { m.obj().c('#ffffff').box(0, 0, -0.1, 1.5, 0.8, 0.6); m.obj().c('#0f7b4f').push(M.chain(M.t(0, 0.8, 0.2), M.rx(0.66))).box(0, 0, -0.36, 1.5, 0.06, 0.74); m.obj().f(F.LUZ).pic(-0.06, 0.068, -0.36, 1.24, 0.64, K.consola, 'y').f(0).pop(); m.obj().c('#e0633a').rod([0.66, 0.86, 0.16], [0.66, 1.2, 0.36], 0.025); m.ball(0.66, 1.22, 0.37, 0.065); });
+  solC(-4.45, -7.35, 1.5, 0.75); punto({ id: 'batch', room: 2, pos: [-4.45, 1.95, -7.3], st: [-4.45, -6.35], caja: [-5.2, -7.8, -3.7, -6.9, 1.6] });
+  /* planificador en la pared oeste */
+  deco('wT', (m) => { m.obj().c('#0f7b4f').box(-11.88, 0.72, -4.9, 0.08, 1.62, 2.0); m.obj().pic(-11.83, 1.54, -4.9, 1.86, 1.48, K.tablero, 'x'); });
+  punto({ id: 'sched', room: 2, pos: [-11.6, 2.6, -4.9], st: [-10.9, -4.9], caja: [-12.1, -5.95, -11.6, -3.85, 2.5] });
+  /* mesa central: balanza + compu */
+  mesa(-7.4, -4.1, 3.3, 1.15, 0.8, '#ffffff', '#0f7b4f');
+  S.obj().c('#0f7b4f').cyl(-8.3, 0.8, -4.1, 0.2, 0.15, 0.07, 18); S.cyl(-8.3, 0.87, -4.1, 0.03, 0.025, 0.72, 10); S.ball(-8.3, 1.62, -4.1, 0.05);
+  din((m) => { m.obj().c('#f0b23e').box(0, -0.02, 0, 1.0, 0.04, 0.05); }, (t, it) => { it.m = M.mul(M.t(-8.3, 1.55, -4.1), M.rz(Math.sin(t * 0.9) * 0.13)); });
+  for (const s of [-1, 1]) din((m) => { m.obj().c('#0f7b4f'); m.rod([0, 0, 0], [-0.16, -0.4, 0], 0.008); m.rod([0, 0, 0], [0.16, -0.4, 0], 0.008); m.c('#f0b23e').lathe(0, -0.46, 0, [[0.01, 0], [0.13, 0.01], [0.2, 0.06]], 18); m.obj(); if (s < 0) { for (let i = 0; i < 4; i++) m.c(i & 1 ? '#f0b23e' : '#e09a1e').cyl(0.01 * i, -0.44 + i * 0.045, 0, 0.09, 0.09, 0.04, 14); } else m.c('#ffffff').box(0, -0.44, 0, 0.18, 0.15, 0.22); }, (t, it) => { const a = Math.sin(t * 0.9) * 0.13; it.m = M.t(-8.3 + s * 0.48 * Math.cos(a), 1.55 + s * 0.48 * Math.sin(a), -4.1); });
+  punto({ id: 'conc', room: 2, pos: [-8.3, 2.05, -4.1], st: [-8.3, -3.1], caja: [-8.95, -4.7, -7.7, -3.5, 1.8] });
+  S.obj().c('#ffffff').box(-6.55, 0.8, -4.3, 0.3, 0.04, 0.22); S.box(-6.55, 0.84, -4.34, 0.06, 0.16, 0.05); S.obj().c('#0b5c3a').box(-6.55, 0.98, -4.32, 0.94, 0.62, 0.05); S.obj().f(F.LUZ).pic(-6.55, 1.29, -4.285, 0.86, 0.54, VIVA.monitor).f(0); S.obj().c('#ffffff').box(-6.55, 0.8, -3.86, 0.62, 0.025, 0.2); S.obj().c('#e0633a').cyl(-6.05, 0.8, -3.9, 0.05, 0.05, 0.12, 12); silla(-6.55, -3.15, Math.PI, '#0f7b4f');
+  lampara(-7.45, 0.8, -4.35, 0.55, '#fff3c4', 2, [0.95, 0.85, 0.55], 4); luz(2, -7.4, 2.4, -4, 6.5, [0.6, 0.66, 0.56]);
+  /* año a año: tres torres que crecen */
+  S.obj().c('#ffffff').box(-11.2, 0, -1.7, 1.0, 0.5, 1.5); S.obj().c('#0f7b4f').box(-11.2, 0.5, -1.7, 1.02, 0.04, 1.52); solC(-11.2, -1.7, 1.0, 1.5);
+  ['#9cc5b3', '#f0b23e', '#0f7b4f'].forEach((c, i) => din((m) => m.obj().c(c).box(0, 0.001, 0, 0.42, 1, 0.34), (t, it) => { it.m = M.mul(M.t(-11.2, 0.54, -2.2 + i * 0.5), M.s(1, 0.45 + i * 0.3 + Math.sin(t * 0.7 + i * 1.7) * 0.14, 1)); }));
+  punto({ id: 'yoy', room: 2, pos: [-11.2, 2.1, -1.7], st: [-10.2, -1.7], caja: [-11.75, -2.5, -10.65, -0.9, 1.8] });
+  S.obj().c('#ffffff').box(-3.42, 0, -2.0, 0.56, 1.1, 1.0); for (let i = 0; i < 3; i++) { S.obj().c(i === 1 ? '#0f7b4f' : '#ffffff').box(-3.72, 0.06 + i * 0.35, -2.0, 0.03, 0.31, 0.92); S.obj().c('#e0633a').box(-3.75, 0.2 + i * 0.35, -2.0, 0.03, 0.04, 0.2); } solC(-3.42, -2.0, 0.56, 1.0); planta(-3.45, -6.0, 0.9, '#0f7b4f'); planta(-3.42, -2.0, 0.55, '#f0b23e', 1.1);
+
+  /* ═════ BIBLIOTECA ═════ */
+  const biblio = (x, w, h = 2.45) => { S.obj().c('#6b3a22').box(x, 0, -7.85, w, h, 0.05); for (const s of [-1, 1]) S.box(x + s * (w / 2 - 0.03), 0, -7.68, 0.06, h, 0.36); const n = 5; for (let i = 0; i <= n; i++) S.box(x, (i * (h - 0.06)) / n, -7.68, w, 0.05, 0.36); for (let i = 0; i < n; i++) { const y = (i * (h - 0.06)) / n + 0.05, k = (i * 0.37 + x * 0.21) % 1, u = (w - 0.14) / 1.5; S.obj().pic(x, y + 0.19, -7.55, w - 0.14, 0.38, K.lomos, 'z', [[k, 0], [k + u, 0], [k + u, 1], [k, 1]]); } solC(x, -7.68, w, 0.4); };
+  biblio(-2.0, 1.75); biblio(3.0, 1.75); biblio(0.5, 3.1, 1.0);
+  S.obj().c('#a8713f').rod([1.95, 0, -7.0], [2.15, 2.3, -7.45], 0.025); S.rod([2.4, 0, -7.0], [2.6, 2.3, -7.45], 0.025); for (let i = 1; i < 7; i++) S.rod([1.95 + i * 0.029, i * 0.32, -7.0 - i * 0.063], [2.4 + i * 0.029, i * 0.32, -7.0 - i * 0.063], 0.018); sol(1.9, -7.4, 2.6, -6.95);
+  S.obj().pic(0.5, 0.012, -4, 4.2, 3.0, K.persa, 'y');
+  /* segundo cerebro: un grafo dentro de una campana */
+  S.obj().c('#6b3a22').cyl(0.5, 0, -4.6, 0.42, 0.34, 0.1, 24); S.cyl(0.5, 0.1, -4.6, 0.11, 0.16, 0.66, 16); S.cyl(0.5, 0.76, -4.6, 0.4, 0.4, 0.06, 24); S.obj().c('#d9a441').torus(0.5, 1.36, -4.6, 0.54, 0.018, 30, 6); S.at(0.5, 1.36, -4.6, Math.PI / 2, (m) => m.torus(0, 0, 0, 0.54, 0.018, 30, 6)); solC(0.5, -4.6, 0.8, 0.8);
+  din((m) => { const r = rng(5), n = []; for (let i = 0; i < 22; i++) { const y = 1 - (i / 21) * 2, a = i * 2.4, q = Math.sqrt(1 - y * y), k = 0.24 + r() * 0.16; n.push([Math.cos(a) * q * k, y * k, Math.sin(a) * q * k]); } n.forEach((p, i) => { m.obj().f(F.LUZ).c(['#f5a623', '#ffffff', '#e2543a', '#3b7fc4'][i % 4]).ball(p[0], p[1], p[2], 0.028 + r() * 0.025, undefined, undefined, 10, 7).f(0); }); m.obj().c('#8f2733'); n.forEach((p, i) => { n.map((q, j) => [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), j]).sort((a, b) => a[0] - b[0]).slice(1, 3).forEach(([, j]) => { if (j > i) m.rod(p, n[j], 0.0065, 5); }); }); }, (t, it) => { it.m = M.chain(M.t(0.5, 1.36 + Math.sin(t) * 0.03, -4.6), M.ry(t * 0.35), M.rx(0.3)); });
+  luz(3, 0.5, 1.5, -4.6, 3.6, [1.0, 0.66, 0.25], 1); punto({ id: 'vault', room: 3, pos: [0.5, 2.25, -4.6], st: [0.5, -3.6], caja: [-0.05, -5.15, 1.05, -4.05, 2] });
+  /* atril legislativo */
+  S.at(-2.35, 0, -1.65, Math.PI / 2, (m) => { m.obj().c('#8a4b2a').box(0, 0, 0, 0.86, 0.1, 0.6); m.box(0, 0.1, 0, 0.62, 0.86, 0.38); m.obj().c('#d9a441').box(0, 0.3, 0.2, 0.36, 0.4, 0.02); m.obj().c('#8a4b2a').push(M.chain(M.t(0, 1.0, 0.02), M.rx(0.42))).box(0, 0, 0, 0.86, 0.06, 0.6); m.obj().pic(0, 0.075, 0, 0.5, 0.52, K.ley, 'y').pop(); m.obj().c('#5a2f1a').push(M.chain(M.t(0.33, 1.13, 0.1), M.rz(1.3))).cyl(0, -0.12, 0, 0.012, 0.012, 0.22, 8).cyl(0, 0.08, 0, 0.045, 0.045, 0.1, 12).pop(); });
+  solC(-2.35, -1.65, 0.62, 0.9); punto({ id: 'portal', room: 3, pos: [-2.3, 1.95, -1.65], st: [-1.4, -1.65], caja: [-2.7, -2.15, -1.95, -1.15, 1.6] });
+  /* escritorio con la bitácora */
+  mesa(3.2, -2.0, 0.95, 1.5, 0.76, '#7a4426', '#5a2f1a'); S.at(3.2, 0.77, -1.9, 0.12, (m) => { m.obj().c('#8f2733').box(0, 0, 0, 0.78, 0.03, 0.56); m.obj().pic(0, 0.036, 0, 0.74, 0.52, K.libroHoras, 'y'); }); S.obj().c('#d9a441').cyl(3.42, 0.76, -2.5, 0.1, 0.1, 0.03, 14); S.rod([3.42, 0.78, -2.5], [3.42, 1.12, -2.5], 0.014); S.obj().f(F.LUZ).c('#4fa37a').push(M.chain(M.t(3.42, 1.14, -2.5), M.rx(Math.PI / 2))).cyl(0, -0.16, 0, 0.09, 0.09, 0.32, 12).pop().f(0); luz(3, 3.3, 1.3, -2.3, 3.6, [0.9, 0.75, 0.4]); silla(2.45, -1.95, Math.PI / 2 * 1, '#8f2733');
+  punto({ id: 'bita', room: 3, pos: [3.2, 1.75, -1.9], st: [2.4, -1.25], caja: [2.7, -2.75, 3.7, -1.25, 1.3] });
+  /* sillón y grabador: "y también" */
+  S.at(-1.9, 0, -6.2, 0.5, (m) => { m.obj().c('#8f2733').soft(0, 0.12, 0, 0.86, 0.34, 0.8, 0.1); m.obj().soft(0, 0.3, -0.32, 0.86, 0.78, 0.22, 0.1); m.obj().soft(-0.4, 0.2, 0.02, 0.18, 0.46, 0.78, 0.08); m.obj().soft(0.4, 0.2, 0.02, 0.18, 0.46, 0.78, 0.08); m.obj().c('#d9a441').soft(0.02, 0.44, -0.12, 0.4, 0.34, 0.14, 0.06); }); solC(-1.9, -6.2, 0.95, 0.95);
+  S.obj().c('#6b3a22').cyl(-1.0, 0, -6.5, 0.17, 0.05, 0.05, 16); S.cyl(-1.0, 0.05, -6.5, 0.03, 0.03, 0.46, 10); S.cyl(-1.0, 0.5, -6.5, 0.26, 0.26, 0.04, 20); S.obj().c('#2f5d46').box(-1.0, 0.54, -6.5, 0.36, 0.13, 0.24); S.c('#e9dcc0').cyl(-1.09, 0.67, -6.5, 0.065, 0.065, 0.012, 14); S.cyl(-0.91, 0.67, -6.5, 0.065, 0.065, 0.012, 14); solC(-1.0, -6.5, 0.4, 0.4);
+  punto({ id: 'also', room: 3, pos: [-1.05, 1.5, -6.45], st: [-0.95, -5.7], caja: [-1.35, -6.8, -0.7, -6.2, 1.1] });
+  S.obj().c('#23395b').ball(1.1, 1.32, -7.65, 0.2, 0.2, 0.2); S.c('#d9a441').torus(1.1, 1.32, -7.65, 0.23, 0.012, 24, 6); S.cyl(1.1, 1.0, -7.65, 0.12, 0.05, 0.08, 14); planta(-0.3, -7.66, 0.55, '#d9a441', 1.0); luz(3, -0.5, 2.4, -3.2, 6, [0.75, 0.55, 0.32]);
+
+  /* ═════ CHICOS ═════ */
+  deco('nK', (m) => { m.obj().c('#8b5cc7').box(5.9, 0.86, -7.9, 2.4, 1.5, 0.05); m.obj().pic(5.9, 1.61, -7.87, 2.28, 1.38, K.mural); });
+  S.obj().pic(9.6, 0.012, -2.35, 3.3, 2.6, K.pista, 'y');
+  /* libro gigante y crayones */
+  S.at(6.55, 0, -6.1, 0.18, (m) => { m.obj().c('#e8484f').box(0, 0, 0, 2.3, 0.05, 1.62); m.obj().c('#ffffff').box(0, 0.05, 0, 2.16, 0.07, 1.5); m.obj().pic(0, 0.125, 0, 2.14, 1.48, K.libroColor, 'y'); }); sol(5.45, -6.95, 7.7, -5.25);
+  [['#e8484f', 5.2, -4.85, 0.5], ['#4aa8e0', 7.95, -6.5, 1.35], ['#6cc24a', 8.15, -5.65, 1.9]].forEach(([c, x, z, a]) => { S.obj().c(c).push(M.chain(M.t(x, 0.1, z), M.ry(a), M.rx(Math.PI / 2))); S.cyl(0, -0.42, 0, 0.1, 0.1, 0.84, 14); S.cyl(0, 0.42, 0, 0.085, 0.02, 0.2, 14); S.c('#3a2e5c').cyl(0, -0.3, 0, 0.103, 0.103, 0.06, 14); S.pop(); });
+  punto({ id: 'color', room: 4, pos: [6.55, 1.25, -6.1], st: [6.6, -4.85], caja: [5.45, -6.95, 7.7, -5.25, 0.4] });
+  /* ropero, maniquí y espejo */
+  S.obj().c('#ff8fb8').box(10.55, 0, -7.6, 1.5, 0.08, 0.6); S.box(10.55, 1.95, -7.6, 1.5, 0.08, 0.6); for (const s of [-1, 1]) S.box(10.55 + s * 0.72, 0.08, -7.6, 0.06, 1.87, 0.6); S.obj().c('#ffd0e2').box(10.55, 0.08, -7.87, 1.4, 1.87, 0.05); S.obj().c('#8b5cc7').rod([9.86, 1.72, -7.6], [11.24, 1.72, -7.6], 0.02); ['#e8484f', '#ffd23d', '#4aa8e0', '#6cc24a', '#8b5cc7'].forEach((c, i) => { const x = 10.05 + i * 0.25; S.obj().c(c).push(M.t(x, 0.86, -7.6)); S.cyl(0, 0, 0, 0.2, 0.05, 0.78, 10).pop(); }); solC(10.55, -7.6, 1.56, 0.62);
+  S.obj().c('#ffd23d').cyl(9.35, 0, -6.95, 0.2, 0.2, 0.05, 16); S.cyl(9.35, 0.05, -6.95, 0.025, 0.025, 0.6, 8); S.obj().c('#ff8fb8').lathe(9.35, 0.5, -6.95, [[0.34, 0], [0.13, 0.42], [0.2, 0.66], [0.17, 0.82], [0.05, 0.86], [0.05, 0.96], [0, 0.98]], 18); solC(9.35, -6.95, 0.5, 0.5);
+  punto({ id: 'fashion', room: 4, pos: [10.35, 2.45, -7.3], st: [10.4, -6.6], caja: [9.05, -7.95, 11.4, -6.7, 2.1] });
+  S.at(11.45, 0, -5.55, -Math.PI / 2 + 0.5, (m) => { m.obj().c('#8b5cc7').soft(0, 0.05, 0, 0.8, 1.6, 0.08, 0.04); m.obj().f(F.LUZ).c('#d6f3ff').box(0, 0.16, 0.045, 0.64, 1.36, 0.01).f(0); }); solC(11.45, -5.55, 0.5, 0.8); punto({ id: 'espejo', accion: 1, room: 4, pos: [11.4, 2.05, -5.55], st: [10.6, -5.2], caja: [11.1, -6.0, 11.8, -5.1, 1.7] });
+  /* carpa, bloques, oso, pelota */
+  S.obj().c('#ff9a3d'); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52, b = ((i + 1) / 6) * 6.283 + 0.52, p = [4.95 + Math.cos(a) * 0.82, -1.7 + Math.sin(a) * 0.82], q = [4.95 + Math.cos(b) * 0.82, -1.7 + Math.sin(b) * 0.82]; if (i === 0) continue; S.obj().c(i & 1 ? '#ff9a3d' : '#fff3d6'); const nx = Math.cos((a + b) / 2), nz = Math.sin((a + b) / 2), k = [S.vtx(p[0], 0, p[1], nx, 0.45, nz, 0, 0), S.vtx(q[0], 0, q[1], nx, 0.45, nz, 1, 0), S.vtx(4.95, 1.75, -1.7, nx, 0.45, nz, 0.5, 1)]; S.tri(...k); } S.obj().c('#8a5429'); for (let i = 0; i < 3; i++) { const a = i * 2.094; S.rod([4.95, 1.7, -1.7], [4.95 + Math.cos(a) * 0.12, 1.98, -1.7 + Math.sin(a) * 0.12], 0.018); } solC(4.95, -1.7, 1.4, 1.4);
+  [['#e8484f', 11.3, 0, -3.6], ['#4aa8e0', 11.32, 0, -3.18], ['#ffd23d', 11.3, 0.36, -3.4], ['#6cc24a', 10.86, 0, -3.72]].forEach(([c, x, y, z], i) => S.at(x, y, z, i * 0.5, (m) => m.obj().c(c).soft(0, 0, 0, 0.36, 0.36, 0.36, 0.04, 2))); solC(11.25, -3.45, 0.75, 0.85);
+  S.at(5.0, 0, -3.0, 0.9, (m) => { m.obj().c('#b87a45').ball(0, 0.24, 0, 0.21, 0.24, 0.19); m.ball(0, 0.58, 0.02, 0.17); m.ball(-0.13, 0.72, 0, 0.065); m.ball(0.13, 0.72, 0, 0.065); for (const s of [-1, 1]) { m.ball(s * 0.2, 0.34, 0.08, 0.075, 0.075, 0.14); m.ball(s * 0.13, 0.08, 0.2, 0.09, 0.09, 0.14); } m.obj().c('#f6dcae').ball(0, 0.54, 0.16, 0.075, 0.06, 0.05); m.obj().c('#3a2e5c').ball(0, 0.56, 0.21, 0.02); m.ball(-0.065, 0.63, 0.165, 0.018); m.ball(0.065, 0.63, 0.165, 0.018); }); solC(5.0, -3.0, 0.4, 0.4);
+  S.obj().c('#e8484f').ball(8.2, 0.2, -1.35, 0.2); S.obj().c('#ffffff').torus(8.2, 0.2, -1.35, 0.196, 0.018, 20, 6);
+  din((m) => { [['#e8484f', 0], ['#ffd23d', -0.36], ['#4aa8e0', -0.68]].forEach(([c, z], i) => { m.obj().c(c).soft(0, 0.06, z, 0.2, 0.16, 0.27, 0.03, 2); m.obj().c('#3a2e5c'); for (const a of [-0.1, 0.1]) for (const b of [-0.07, 0.07]) m.push(M.chain(M.t(a, 0.05, z + b), M.rz(Math.PI / 2))).cyl(0, -0.015, 0, 0.045, 0.045, 0.03, 10).pop(); if (!i) { m.obj().c('#3a2e5c').cyl(0, 0.2, 0.06, 0.035, 0.045, 0.1, 10); m.obj().c('#e8484f').box(0, 0.2, -0.07, 0.18, 0.12, 0.11); } }); }, (t, it) => { const a = -t * 0.5; it.m = M.chain(M.t(9.6 + Math.cos(a) * 1.13, 0.02, -2.35 + Math.sin(a) * 0.89), M.ry(Math.atan2(Math.sin(a) * 1.13, -Math.cos(a) * 0.89))); });
+  luz(4, 8, 2.4, -4, 7, [0.95, 0.8, 0.55]); luz(4, 4.95, 0.7, -1.4, 2, [1, 0.6, 0.25]);
+
+  /* ═════ OCIO ═════ */
+  S.obj().pic(-9.7, 0.012, 2.0, 3.6, 2.7, K.neon, 'y');
+  S.obj().c('#4a2380').box(-9.9, 0, 0.0, 2.1, 0.42, 0.55); S.obj().c('#ffc23d').box(-10.55, 0.08, 0.28, 0.7, 0.26, 0.02); S.box(-9.25, 0.08, 0.28, 0.7, 0.26, 0.02); solC(-9.9, 0, 2.1, 0.6);
+  S.at(-9.9, 0.42, 0.02, 0, (m) => { m.obj().c('#27d3c3').soft(0, 0.05, 0, 1.2, 0.86, 0.5, 0.08); m.obj().c('#1d0d38').box(-0.12, 0.13, 0.25, 0.86, 0.68, 0.02); m.obj().f(F.LUZ).pic(-0.12, 0.47, 0.268, 0.78, 0.6, VIVA.tele).f(0); m.obj().c('#ffc23d'); for (const y of [0.66, 0.48]) m.push(M.chain(M.t(0.46, y, 0.25), M.rx(Math.PI / 2))).cyl(0, 0.021, 0, 0.06, 0.05, 0.05, 14).pop(); m.obj().c('#fff1d6'); m.rod([0, 0.9, 0], [-0.3, 1.36, 0], 0.012); m.rod([0, 0.9, 0], [0.34, 1.3, 0], 0.012); }); luz(5, -9.9, 1.0, 0.9, 3.2, [0.35, 0.75, 0.9], 1);
+  punto({ id: 'zap', room: 5, pos: [-9.9, 2.1, 0.1], st: [-9.9, 1.15], caja: [-10.95, -0.4, -8.85, 0.4, 1.6] });
+  S.at(-9.7, 0, 2.62, Math.PI, (m) => { m.obj().c('#ff4f7b').soft(0, 0.1, 0, 2.2, 0.34, 0.8, 0.1); m.obj().soft(0, 0.26, -0.33, 2.2, 0.56, 0.22, 0.1); for (const s of [-1, 1]) m.obj().soft(s * 1.06, 0.14, 0, 0.2, 0.46, 0.82, 0.09); m.obj().c('#ffc23d').soft(-0.62, 0.42, -0.1, 0.42, 0.36, 0.16, 0.07); m.obj().c('#27d3c3').soft(0.6, 0.42, -0.1, 0.42, 0.36, 0.16, 0.07); }); solC(-9.7, 2.65, 2.3, 0.75);
+  /* discos */
+  S.obj().c('#4a2380').box(-11.72, 0, 6.15, 0.42, 0.06, 2.5); for (let i = 0; i < 3; i++) S.box(-11.72, 0.42 + i * 0.44 - 0.02, 6.15, 0.42, 0.05, 2.5); for (const z of [4.93, 5.75, 6.55, 7.37]) S.box(-11.72, 0, z, 0.42, 1.3, 0.05); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) S.obj().pic(-11.55, 0.23 + j * 0.435, 5.34 + i * 0.81, 0.74, 0.35, K.vinilos, 'x', [[i * 0.33, 0], [i * 0.33 + 0.33, 0], [i * 0.33 + 0.33, 0.9], [i * 0.33, 0.9]]); solC(-11.72, 6.15, 0.46, 2.5);
+  S.obj().c('#ff7a3d').box(-11.72, 1.33, 5.6, 0.4, 0.1, 0.52); din((m) => { m.obj().c('#1d0d38').cyl(0, 0.021, 0, 0.18, 0.18, 0.015, 26); m.c('#ffc23d').cyl(0, 0.037, 0, 0.06, 0.06, 0.006, 16); m.obj().c('#fff1d6').box(0.12, 0.037, 0, 0.05, 0.004, 0.012); }, (t, it) => { it.m = M.mul(M.t(-11.7, 1.42, 5.6), M.ry(-t * 3)); }); S.obj().c('#fff1d6').rod([-11.86, 1.44, 5.4], [-11.72, 1.49, 5.56], 0.012);
+  deco('wO', (m) => { m.obj().c('#1d0d38').box(-11.9, 1.58, 6.75, 0.04, 0.94, 0.94); m.obj().pic(-11.875, 2.05, 6.75, 0.86, 0.86, K.tapas, 'x'); }); punto({ id: 'music', room: 5, pos: [-11.5, 2.1, 5.9], st: [-10.8, 5.9], caja: [-12, 4.9, -11.4, 7.4, 2] });
+  /* murmur: sintetizador y parlantes */
+  S.at(-4.9, 0, 0.05, 0, (m) => { for (const s of [-1, 1]) { m.obj().c('#4a2380').box(s * 1.05, 0, 0, 0.5, 1.35, 0.46); m.obj().c('#ff7a3d'); m.push(M.chain(M.t(s * 1.05, 0.46, 0.225), M.rx(Math.PI / 2))).cyl(0, 0.021, 0, 0.19, 0.16, 0.03, 20).pop(); m.push(M.chain(M.t(s * 1.05, 1.02, 0.225), M.rx(Math.PI / 2))).cyl(0, 0.021, 0, 0.11, 0.09, 0.03, 18).pop(); } m.obj().c('#1d0d38').box(0, 0.72, 0.06, 1.44, 0.12, 0.5); for (const s of [-0.6, 0.6]) m.box(s, 0, 0.06, 0.06, 0.72, 0.4); m.obj().c('#fff1d6').box(0, 0.84, 0.2, 1.3, 0.025, 0.2); m.obj().c('#1d0d38'); for (let i = 0; i < 12; i++) if (![2, 6, 9].includes(i)) m.box(-0.57 + i * 0.104, 0.865, 0.16, 0.05, 0.02, 0.12); m.obj().c('#4a2380').box(0, 0.84, -0.1, 1.3, 0.62, 0.14); m.obj().f(F.LUZ).pic(0, 1.17, -0.022, 1.16, 0.46, VIVA.onda).f(0); }); solC(-4.9, 0.05, 2.65, 0.6); luz(5, -4.9, 1.3, 0.8, 2.8, [0.6, 0.45, 1.0], 1);
+  punto({ id: 'murmur', room: 5, pos: [-4.9, 2.05, 0.1], st: [-4.9, 1.05], caja: [-6.2, -0.4, -3.6, 0.4, 1.6] });
+  /* rincón 1999 */
+  mesa(-11.5, 2.0, 0.75, 1.3, 0.72, '#ffc23d', '#ff7a3d'); S.at(-11.55, 0.72, 2.0, Math.PI / 2, (m) => { m.obj().c('#e9dfc8').box(0, 0, 0, 0.62, 0.1, 0.44); m.obj().soft(0, 0.1, -0.03, 0.6, 0.5, 0.44, 0.05, 2); m.obj().f(F.LUZ).pic(0, 0.36, 0.195, 0.46, 0.36, VIVA.pc).f(0); m.obj().c('#e9dfc8').box(0, 0, 0.36, 0.56, 0.03, 0.17); m.obj().c('#fff1d6').soft(0.44, 0, 0.32, 0.08, 0.035, 0.12, 0.016, 2); }); punto({ id: 'iee', room: 5, pos: [-11.4, 1.85, 2.0], st: [-10.75, 2.35], caja: [-11.95, 1.3, -11.05, 2.7, 1.5] });
+  deco('iTO', (m) => { m.obj().c('#1d0d38').box(-11.35, 0.95, -0.4, 0.94, 1.24, 0.03); m.obj().pic(-11.35, 1.57, -0.38, 0.86, 1.16, K.aficheRock); });
+  /* ludo bajo, pufs y máquina */
+  S.obj().c('#27d3c3').cyl(-6.2, 0, 5.6, 0.12, 0.12, 0.3, 16); S.cyl(-6.2, 0.3, 5.6, 0.62, 0.62, 0.06, 28); solC(-6.2, 5.6, 1.1, 1.1); S.obj().c('#ff4f7b').box(-6.35, 0.36, 5.55, 0.26, 0.05, 0.16); S.obj().c('#ffc23d').box(-6.0, 0.36, 5.75, 0.26, 0.05, 0.16); S.obj().c('#fff1d6').lathe(-6.1, 0.36, 5.35, [[0.05, 0], [0.09, 0.1]], 12); [['#ff7a3d', -7.35, 5.9], ['#8b45c9', -5.3, 6.5], ['#ffc23d', -5.35, 4.75]].forEach(([c, x, z]) => { S.obj().c(c).lathe(x, 0, z, [[0.3, 0], [0.42, 0.12], [0.4, 0.28], [0.22, 0.44], [0, 0.46]], 18); solC(x, z, 0.7, 0.7); });
+  S.obj().c('#27d3c3').box(-3.5, 0, 6.6, 0.56, 0.5, 0.56); S.obj().c('#ffc23d').cyl(-3.5, 0.5, 6.6, 0.13, 0.08, 0.14, 16); S.cyl(-3.5, 1.02, 6.6, 0.07, 0.04, 0.1, 16); S.obj().f(F.LUZ).c('#ff7a9c').cyl(-3.5, 0.64, 6.6, 0.115, 0.07, 0.38, 16).f(0); luz(5, -3.5, 0.9, 6.6, 2.2, [1.0, 0.35, 0.5], 1); solC(-3.5, 6.6, 0.6, 0.6); planta(-3.75, 2.3, 0.85, '#ff4f7b'); luz(5, -6.2, 2.2, 5.4, 5.5, [1.0, 0.42, 0.62]); luz(5, -10.5, 2.2, 5.8, 4.5, [1.0, 0.6, 0.3]);
+
+  /* ═════ DESCARGAS ═════ */
+  /* la máquina que baja cosas + cinta */
+  S.at(10.75, 0, 0.35, 0, (m) => { m.obj().c('#35b08c').box(0, 0, 0, 1.6, 1.5, 1.2); m.obj().c('#ffd84a').box(0, 1.5, 0, 1.2, 0.2, 0.9); m.obj().c('#26365e').box(0, 0.35, 0.61, 1.0, 0.72, 0.03); m.obj().c('#ffffff').box(0, 2.06, 0.02, 0.2, 0.3, 0.12); m.push(M.t(0, 1.72, 0.02)); const a = [[-0.26, 0.36], [0.26, 0.36], [0, 0]]; for (const z of [0.06, -0.06]) { const k = a.map((p) => m.vtx(p[0], p[1], z, 0, 0, z, 0, 0)); m.tri(...k); } m.pop(); for (const s of [-1, 1]) { m.obj().f(F.LUZ).c(s > 0 ? '#ff5a4d' : '#8dff7a').box(s * 0.62, 1.2, 0.61, 0.14, 0.14, 0.03).f(0); } }); solC(10.75, 0.35, 1.6, 1.2);
+  S.obj().c('#3b4a6b').box(10.75, 0, 3.3, 0.95, 0.34, 4.7); S.obj().c('#1b2440').box(10.75, 0.34, 3.3, 0.8, 0.03, 4.7); S.obj().c('#ffd84a').box(10.31, 0.34, 3.3, 0.07, 0.07, 4.7); S.box(11.19, 0.34, 3.3, 0.07, 0.07, 4.7); solC(10.75, 3.3, 0.98, 4.7);
+  for (let i = 0; i < 4; i++) din((m) => m.obj().c('#ffffff').t(K.caja).box(0, 0.021, 0, 0.5, 0.42, 0.5).t(), (t, it) => { const u = (t * 0.35 + i * 1.18) % 4.72; it.m = M.mul(M.t(10.75, 0.36, 0.9 + u), M.ry(i * 0.13)); it.oculto = u < 0.1; });
+  punto({ id: 'down', room: 6, pos: [10.75, 2.75, 0.4], st: [9.5, 1.2], caja: [9.9, -0.3, 11.6, 1.0, 2.4] });
+  /* invisipal: la pantalla que aparece y desaparece */
+  S.at(5.75, 0, 0.3, 0, (m) => { m.obj().c('#26365e').box(0, 0, 0, 0.9, 0.06, 0.5); m.rod([-0.3, 0, 0], [0, 0.8, 0], 0.03); m.rod([0.3, 0, 0], [0, 0.8, 0], 0.03); m.obj().c('#5a6e9a').box(0, 0.78, -0.03, 1.36, 1.02, 0.04, {}); }); const pant = din((m) => { m.obj().f(F.LUZ).pic(5.75, 1.29, 0.32, 1.26, 0.92, K.prompter); }, (t, it) => { it.oculto = Math.sin(t * 1.1) < -0.62 || (Math.sin(t * 1.1) < -0.45 && (t * 14 % 2) < 1); }, { sinSombra: true }); void pant; solC(5.75, 0.3, 1.2, 0.5);
+  punto({ id: 'invisi', room: 6, pos: [5.75, 2.25, 0.35], st: [5.75, 1.3], caja: [5.0, 0, 6.5, 0.6, 1.9] });
+  /* handpal: el brazo que escribe */
+  deco('iHD', (m) => { m.obj().c('#ffd84a').box(4.1, 0.86, 6.35, 0.05, 1.36, 1.9); m.obj().pic(4.135, 1.54, 6.35, 1.78, 1.24, VIVA.mano, 'x'); });
+  S.obj().c('#ff7a3d').cyl(5.35, 0, 6.35, 0.36, 0.3, 0.24, 20); S.cyl(5.35, 0.24, 6.35, 0.17, 0.15, 0.34, 16); solC(5.35, 6.35, 0.75, 0.75);
+  const brazo = [din((m) => { m.obj().c('#ffd84a').rod([0, 0, 0], [0, 0, 1], 0.07, 12); m.ball(0, 0, 0, 0.12); }), din((m) => { m.obj().c('#ff7a3d').rod([0, 0, 0], [0, 0, 1], 0.055, 12); m.ball(0, 0, 0, 0.1); }), din((m) => { m.obj().c('#1f3fbf').rod([0, 0, 0], [-0.22, 0, 0], 0.03, 10); m.obj().c('#26365e').ball(0, 0, 0, 0.075); })];
+  punto({ id: 'hand', room: 6, pos: [5.0, 2.45, 6.35], st: [6.2, 6.0], caja: [4.1, 5.4, 5.75, 7.3, 2.2] });
+  /* mostrador: todo lo que se puede bajar */
+  S.obj().c('#ff7a3d').box(7.6, 0, 3.7, 1.5, 0.86, 0.6); S.obj().c('#ffffff').box(7.6, 0.86, 3.7, 1.66, 0.06, 0.72); S.obj().c('#26365e').box(7.6, 0.2, 4.01, 1.1, 0.42, 0.02); caja(7.2, 0.92, 3.68, 0.34, 0.3); caja(7.62, 0.92, 3.7, 0.28, -0.2); S.obj().c('#ffd84a').cyl(8.1, 0.92, 3.7, 0.07, 0.05, 0.06, 12); S.ball(8.1, 1.0, 3.7, 0.05); solC(7.6, 3.7, 1.6, 0.72);
+  punto({ id: 'mostrador', info: 1, room: 6, pos: [7.6, 1.85, 3.7], st: [7.6, 4.75], caja: [6.8, 3.3, 8.4, 4.1, 1.4] });
+  for (const [x, y, z, s, r] of [[11.4, 0, 7.4, 0.62, 0.1], [10.7, 0, 7.45, 0.56, -0.15], [11.15, 0.54, 7.42, 0.5, 0.35], [7.9, 0, 7.5, 0.6, 0.2], [8.55, 0, 7.45, 0.46, -0.3], [6.95, 0, -0.05, 0.5, 0.1]]) caja(x, y, z, s, r); sol(10.4, 7.1, 11.75, 7.8); sol(7.55, 7.15, 8.8, 7.85); solC(6.95, -0.05, 0.5, 0.5);
+  S.obj().c('#c98f58'); for (let i = 0; i < 4; i++) S.box(9.05, 0.08, 6.0 + i * 0.27, 1.1, 0.04, 0.2); for (const a of [-0.45, 0, 0.45]) S.box(9.05 + a, 0, 6.4, 0.09, 0.08, 1.05); caja(8.85, 0.12, 6.3, 0.52, 0.15); caja(9.32, 0.12, 6.65, 0.4, -0.2); solC(9.05, 6.4, 1.15, 1.1); luz(6, 7.8, 2.4, 3.4, 7, [0.75, 0.85, 1.0]); luz(6, 10.7, 1.6, 1.4, 3, [0.4, 1.0, 0.6]);
+
+  /* ═════ CAPILLA ═════ */
+  deco('cN', (m) => { m.obj().c('#d4a84a').push(M.t(-17.5, 2.9, 5.12)); m.torus(0, 0, 0, 1.1, 0.07, 40, 8); m.pop(); m.obj().f(F.LUZ).push(M.chain(M.t(-17.5, 2.9, 5.13), M.rx(Math.PI / 2))).t(VIVA.roseton).c('#ffffff').disc(0, 0, 0, 1.06, 40).t().f(0).pop(); });
+  S.obj().c('#c9b8e8').box(-17.5, 0, 5.75, 1.8, 0.16, 0.9); S.obj().c('#f2e6cf').box(-17.5, 0.16, 5.62, 1.3, 0.72, 0.5); S.obj().c('#a3261f').box(-17.5, 0.881, 5.62, 0.5, 0.012, 0.52); for (const s of [-0.45, 0.45]) { S.obj().c('#f7f0dd').cyl(-17.5 + s, 0.88, 5.6, 0.035, 0.035, 0.24, 10); S.obj().f(F.LUZ).c('#ffcf5a').ball(-17.5 + s, 1.18, 5.6, 0.028, 0.06, 0.028, 8, 6).f(0); } solC(-17.5, 5.7, 1.8, 0.9);
+  for (const x of [-18.85, -16.25]) for (const z of [8.9, 9.95]) { S.obj().c('#8a4b2a').box(x, 0.36, z, 1.5, 0.05, 0.36); S.box(x, 0.41, z + 0.17, 1.5, 0.42, 0.04); for (const s of [-0.7, 0.7]) S.box(x + s, 0, z, 0.05, 0.4, 0.34); solC(x, z, 1.5, 0.45); }
+  /* campana sobre un yugo */
+  S.obj().c('#6b3a22').box(-19.35, 0, 6.35, 0.1, 2.1, 0.1); S.box(-18.45, 0, 6.35, 0.1, 2.1, 0.1); S.box(-18.9, 2.05, 6.35, 1.15, 0.12, 0.14); solC(-18.9, 6.35, 1.05, 0.3);
+  const campana = din((m) => { m.obj().c('#d4a84a').lathe(0, -0.72, 0, [[0.31, 0], [0.29, 0.06], [0.2, 0.22], [0.16, 0.46], [0.09, 0.58], [0, 0.6]], 24); m.c('#8a5a20').ball(0, -0.72, 0, 0.055); m.rod([0, -0.14, 0], [0, 0, 0], 0.025); });
+  punto({ id: 'burmi', room: 7, pos: [-17.5, 2.1, 6.1], st: [-17.5, 7.1], caja: [-19.4, 5, -16.4, 6.6, 3.6] }); luz(7, -17.5, 2.6, 6.4, 6.5, [0.85, 0.5, 0.75], 1); luz(7, -17.5, 1.3, 6.3, 3.5, [1.0, 0.65, 0.25], 1);
+  /* techito a dos aguas del muro norte */
+  deco('cN', (m) => { m.obj(2).c(COLM[7]); const k = (z, n, c) => { m.c(c); m.tri(m.vtx(-20.08, 4.3, z, 0, 0, n, 0, 0), m.vtx(-14.92, 4.3, z, 0, 0, n, 1, 0), m.vtx(-17.5, 6.1, z, 0, 0, n, 0.5, 1)); }; k(5.08, 1, COLM[7]); k(4.92, -1, COLM[0]); m.obj().c('#a3261f'); for (const s of [-1, 1]) m.push(M.chain(M.t(-17.5, 6.12, 5), M.rz(-s * 0.609))).box(s * 1.6, -0.02, 0, 3.24, 0.1, 0.4).pop(); m.obj().c('#d4a84a').box(-17.5, 6.15, 5, 0.07, 0.62, 0.07); m.box(-17.5, 6.5, 5, 0.32, 0.07, 0.07); });
+
+  /* ═════ JARDÍN ═════ */
+  const losa = (x, z, r, a) => { S.obj().c('#e8dcc0'); const p = []; for (let i = 0; i < 7; i++) { const t = (i / 7) * 6.283 + a; p.push([x + Math.cos(t) * r * (0.85 + ((i * 37) % 10) / 40), z + Math.sin(t) * r * (0.8 + ((i * 53) % 10) / 45)]); } S.prism(p, SUELO, 0.05); };
+  for (let i = 0; i < 9; i++) losa(0.5 + Math.sin(i * 1.3) * 0.22, 8.9 + i * 0.86, 0.42, i); for (let i = 0; i < 3; i++) losa(-12.75 - i * 0.82, 4.2 + i * 1.15, 0.38, i); for (let i = 0; i < 1; i++) losa(-14.55, 7.7, 0.36, 2); for (let i = 0; i < 16; i++) losa(-0.6 - i * 0.86, 12.6 - Math.sin(i * 0.2) * 1.2 - (i > 11 ? (i - 11) * 0.62 : 0), 0.36, i * 2);
+  const arbol = (x, z, e, tipo) => { const r = rng((x * 37 + z * 91) | 0); S.obj().c('#8a5a3a').cyl(x, SUELO, z, 0.17 * e, 0.1 * e, 1.3 * e, 10); if (tipo) { S.obj(); for (let i = 0; i < 4; i++) { S.sway = 0.25 + i * 0.15; S.c(['#2f7a58', '#37885f', '#439868', '#55a874'][i]).cyl(x, SUELO + (0.7 + i * 0.62) * e, z, (1.05 - i * 0.22) * e, 0.04, 1.0 * e, 14); } } else { const cs = [['#4c9a52', '#5dab58', '#6fbb60'], ['#e58a4e', '#eea05a', '#f4b768'], ['#e88fa8', '#f0a6ba', '#f6bccb']][(r() * 2.99) | 0]; S.obj(); for (let i = 0; i < 6; i++) { S.sway = 0.6; const a = i * 1.05 + r(), k = i ? 0.55 * e : 0, h = i ? 1.7 + r() * 0.5 : 2.2; S.c(cs[i % 3]).ball(x + Math.cos(a) * k, SUELO + h * e, z + Math.sin(a) * k, (0.62 + r() * 0.2) * e, (0.56 + r() * 0.16) * e, (0.62 + r() * 0.2) * e, 14, 10); } } S.sway = 0; solC(x, z, 0.4 * e, 0.4 * e); };
+  [[-21, -9.4, 1.25, 1], [-18.2, -10.0, 1.0, 0], [-15.4, -9.2, 1.2, 0], [-20.6, -5.6, 1.15, 0], [-21.3, -1.4, 1.2, 1], [-21.4, 2.6, 0.95, 0], [14.8, -9.5, 1.15, 0], [15.4, -6.3, 1.1, 1], [14.6, -2.2, 1.0, 0], [15.2, 2.6, 1.05, 1], [-9.8, 15.2, 0.8, 0], [-21.4, 13.6, 0.95, 1], [14.9, 15, 0.85, 0], [-15.6, -5.2, 0.95, 0]].forEach((a) => arbol(...a));
+  const r = rng(77), flor = (x, z) => { if (cuartoDe(x, z)) return; Pi.obj(); Pi.sway = 0.6; Pi.c('#3f8a4e').rod([x, SUELO, z], [x, SUELO + 0.26, z], 0.012, 5); const c = ['#ffffff', '#ff8fb8', '#ffd23d', '#e8484f', '#a98be0'][(r() * 5) | 0]; Pi.c(c).ball(x, SUELO + 0.29, z, 0.075, 0.045, 0.075, 8, 5); Pi.c('#f0b23e').ball(x, SUELO + 0.33, z, 0.028, 0.02, 0.028, 6, 4); Pi.sway = 0; };
+  for (let i = 0; i < 34; i++) { const w = r() > 0.5; flor((w ? -2.8 : 1.9) + r() * 2.0, 8.6 + r() * 0.9); } for (let i = 0; i < 60; i++) { const x = ISLA[0] + 1.5 + r() * 37, z = ISLA[1] + 1 + r() * 26.5; if (x > -13.5 && x < 13.5 && z > -9 && z < 10) continue; if (Math.abs(x - 0.5) < 1.2 || (x < -13 && z > 3.5 && z < 12) || (x > 5.8 && x < 11.4 && z > 11 && z < 14.8)) continue; flor(x, z); }
+  const mata = (x, z, e) => { S.obj(); S.sway = 0.35; S.c('#3f8a4e').ball(x, SUELO + 0.26 * e, z, 0.46 * e, 0.4 * e, 0.42 * e, 12, 8); S.c('#54a05a').ball(x + 0.3 * e, SUELO + 0.2 * e, z + 0.12, 0.34 * e, 0.3 * e, 0.32 * e, 12, 8); S.sway = 0; solC(x + 0.1, z, 0.75 * e, 0.6 * e); }; [[-4.2, 8.9, 1.1], [-6.4, 8.85, 1], [-8.4, 8.95, 1.15], [-10.8, 8.9, 1], [5.4, 8.9, 1.1], [7.8, 8.85, 1], [10.6, 8.9, 1.15], [13.0, 6.2, 1], [13.0, -4.6, 1.1], [-13.1, -6.6, 1.1], [-13.1, -2, 1]].forEach((a) => mata(...a));
+  /* estanque */
+  { const p = [], q = []; for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283, k = 1 + Math.sin(a * 3) * 0.09; p.push([8.6 + Math.cos(a) * 2.35 * k, 12.9 + Math.sin(a) * 1.5 * k]); q.push([8.6 + Math.cos(a) * 2.05 * k, 12.9 + Math.sin(a) * 1.22 * k]); } S.obj().c('#e8dcc0').prism(p, SUELO, 0.07); S.obj().f(F.AGUA).c('#4fb3c8').prism(q, SUELO, 0.085).f(0); sol(6.6, 11.8, 10.6, 14.0); for (const [x, z, s] of [[7.5, 12.6, 0.26], [9.7, 13.3, 0.3], [9.3, 12.35, 0.2]]) S.obj().c('#5dab58').cyl(x, SUELO + 0.08, z, s, s, 0.03, 14); S.obj().c('#ff8fb8').ball(9.7, SUELO + 0.16, 13.3, 0.11, 0.08, 0.11, 10, 6); }
+  din((m) => { m.obj().c('#ffd23d').ball(0, 0.1, 0, 0.13, 0.1, 0.19); m.ball(0, 0.26, 0.12, 0.085); m.ball(0, 0.15, -0.18, 0.05, 0.04, 0.09); m.obj().c('#e8742c').ball(0, 0.25, 0.21, 0.04, 0.018, 0.05); m.obj().c('#26201a').ball(0.05, 0.29, 0.18, 0.014); m.ball(-0.05, 0.29, 0.18, 0.014); }, (t, it) => { const a = t * 0.22; it.m = M.chain(M.t(8.5 + Math.cos(a) * 1.2, SUELO + 0.06 + Math.sin(t * 2) * 0.012, 12.95 + Math.sin(a) * 0.62), M.ry(Math.atan2(-Math.sin(a) * 1.2, Math.cos(a) * 0.62)), M.rz(Math.sin(t * 2.6) * 0.05)); });
+  /* buzón: contacto */
+  S.obj().c('#6b4226').box(2.3, SUELO, 12.6, 0.12, 0.95, 0.12); S.at(2.3, 0.82, 12.6, 0.35, (m) => { m.obj().c('#d8352a').box(0, 0, 0, 0.42, 0.26, 0.66); m.push(M.chain(M.t(0, 0.26, -0.33), M.rx(Math.PI / 2))).cyl(0, 0.0201, 0, 0.21, 0.21, 0.64, 20).pop(); m.obj().c('#ffd23d').box(0.23, 0.24, 0.05, 0.03, 0.34, 0.05); m.box(0.23, 0.46, 0.13, 0.03, 0.12, 0.16); m.obj().pic(0, 0.15, 0.335, 0.32, 0.22, K.sobre); }); solC(2.3, 12.6, 0.5, 0.7); punto({ id: 'contacto', info: 1, room: 0, pos: [2.3, 1.85, 12.6], st: [1.5, 13.1], caja: [1.95, 12.2, 2.7, 13.0, 1.4] });
+  /* cartel de bienvenida, banco, cerco */
+  S.at(-1.3, SUELO, 13.7, 0.3, (m) => { m.obj().c('#8a5a3a').box(-0.42, 0, 0, 0.09, 1.0, 0.09); m.box(0.42, 0, 0, 0.09, 1.0, 0.09); m.obj().c('#8a5a3a').box(0, 0.52, 0.02, 1.24, 0.74, 0.06); m.obj().pic(0, 0.89, 0.056, 1.14, 0.64, K.puertaCartel); }); solC(-1.3, 13.7, 1.1, 0.4);
+  S.obj().c('#1d5f78'); for (let i = 0; i < 3; i++) S.box(12.6, 0.3, 11.2 + i * 0.16, 1.7, 0.05, 0.13); for (let i = 0; i < 2; i++) S.box(12.6, 0.46 + i * 0.18, 11.08, 1.7, 0.13, 0.05); for (const s of [-0.72, 0.72]) S.box(12.6 + s, SUELO, 11.35, 0.08, 0.42, 0.44); solC(12.6, 11.35, 1.7, 0.6);
+  { const cer = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.42), hx = x1 !== x0; S.obj().c('#fffaf0'); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, z = z0 + ((z1 - z0) * i) / n; S.box(x, SUELO, z, hx ? 0.14 : 0.05, 0.56, hx ? 0.05 : 0.14); } for (const y of [0.06, 0.26]) S.box((x0 + x1) / 2, y, (z0 + z1) / 2, hx ? L : 0.03, 0.06, hx ? 0.03 : L); }; cer(-19.8, 16.3, -1.6, 16.3); cer(2.6, 16.3, 14.8, 16.3); cer(-19.8, -10.9, 14.8, -10.9); cer(-22.4, -8.6, -22.4, 14.4); cer(16.4, -8.6, 16.4, 14.4); }
+  for (const x of [-0.75, 1.75]) { S.obj().c('#26365e').cyl(x, SUELO, 8.75, 0.07, 0.05, 1.3, 10); S.obj().f(F.LUZ).c('#ffe6a3').ball(x, 1.3, 8.75, 0.13).f(0); } luz(0, 0.5, 1.6, 9.3, 5.5, [1.0, 0.7, 0.36]); luz(0, -14, 1.5, 7.9, 4, [0.95, 0.6, 0.4]); luz(0, 1.6, 1.8, 13.4, 4, [0.9, 0.6, 0.35]);
+  S.obj().c('#26365e').cyl(-14.2, SUELO, 6.8, 0.06, 0.05, 1.3, 10); S.obj().f(F.LUZ).c('#ffe6a3').ball(-14.2, 1.3, 6.8, 0.12).f(0);
+
+  items.unshift({ g: motor.malla(S) }); items.fondo = { g: motor.malla(Pi), sinSombra: true };
+  void movil; luces.sort((a, b) => a.room - b.room); const lr = new Int32Array(16); for (let r = 0; r < 8; r++) { const a = luces.findIndex((l) => l.room === r), n = luces.filter((l) => l.room === r).length; lr[r * 2] = Math.max(0, a); lr[r * 2 + 1] = Math.max(0, a) + n; }
+  return { lr, items, muros, solidos, luces, puntos, vivos, campana, brazo };
+}
+
+/* ───── Caminar: grilla + A* ───── */
+export class Mapa {
+  constructor(sol, r = 0.22) {
+    this.c = 0.2; const [a, b, e, f] = ISLA; this.x0 = a; this.z0 = b; this.w = Math.ceil((e - a) / this.c); this.h = Math.ceil((f - b) / this.c); this.g = new Uint8Array(this.w * this.h); this.sol = sol; this.r = r;
+    for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) { const x = a + (i + 0.5) * this.c, z = b + (j + 0.5) * this.c; if (x < a + 0.9 || x > e - 0.9 || z < b + 0.9 || z > f - 1.0) this.g[j * this.w + i] = 1; }
+    for (const s of sol) { const i0 = Math.floor((s[0] - r - a) / this.c), i1 = Math.floor((s[2] + r - a) / this.c), j0 = Math.floor((s[1] - r - b) / this.c), j1 = Math.floor((s[3] + r - b) / this.c); for (let j = Math.max(0, j0); j <= Math.min(this.h - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(this.w - 1, i1); i++) { const x = a + (i + 0.5) * this.c, z = b + (j + 0.5) * this.c; const dx = Math.max(s[0] - x, 0, x - s[2]), dz = Math.max(s[1] - z, 0, z - s[3]); if (dx * dx + dz * dz < r * r) this.g[j * this.w + i] = 1; } }
+  }
+  cel(x, z) { return [Math.floor((x - this.x0) / this.c), Math.floor((z - this.z0) / this.c)]; }
+  libre(i, j) { return i >= 0 && j >= 0 && i < this.w && j < this.h && !this.g[j * this.w + i]; }
+  cerca(x, z) { const [i, j] = this.cel(x, z); if (this.libre(i, j)) return [i, j]; for (let r = 1; r < 14; r++) { let best = null, bd = 1e9; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r || !this.libre(i + a, j + b)) continue; const d = a * a + b * b; if (d < bd) { bd = d; best = [i + a, j + b]; } } if (best) return best; } return null; }
+  recta(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / (this.c * 0.45)); for (let k = 0; k <= n; k++) { const t = k / (n || 1), [i, j] = this.cel(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); if (!this.libre(i, j)) return false; } return true; }
+  ruta(x0, z0, x1, z1) {
+    const A = this.cerca(x0, z0), B = this.cerca(x1, z1); if (!A || !B) return null; const W = this.w, s = A[1] * W + A[0], e = B[1] * W + B[0];
+    const g = new Float32Array(W * this.h).fill(1e9), pa = new Int32Array(W * this.h).fill(-1), hp = [], H = (k) => { const dx = Math.abs((k % W) - B[0]), dy = Math.abs(((k / W) | 0) - B[1]); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+    const push = (k, f) => { let i = hp.length; hp.push([f, k]); while (i) { const p = (i - 1) >> 1; if (hp[p][0] <= hp[i][0]) break; [hp[p], hp[i]] = [hp[i], hp[p]]; i = p; } }, pop = () => { const t = hp[0], l = hp.pop(); if (hp.length) { hp[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= hp.length) break; if (c + 1 < hp.length && hp[c + 1][0] < hp[c][0]) c++; if (hp[i][0] <= hp[c][0]) break; [hp[i], hp[c]] = [hp[c], hp[i]]; i = c; } } return t; };
+    g[s] = 0; push(s, H(s)); let ok = s === e;
+    while (hp.length) { const [f, k] = pop(); if (k === e) { ok = true; break; } if (f > g[k] + H(k) + 0.01) continue; const i = k % W, j = (k / W) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; if (!this.libre(i + a, j + b) || (a && b && (!this.libre(i + a, j) || !this.libre(i, j + b)))) continue; const n = k + b * W + a, c = g[k] + (a && b ? 1.414 : 1); if (c < g[n]) { g[n] = c; pa[n] = k; push(n, c + H(n)); } } }
+    if (!ok) return null; const p = []; for (let k = e; k !== -1; k = pa[k]) p.push([this.x0 + ((k % W) + 0.5) * this.c, this.z0 + (((k / W) | 0) + 0.5) * this.c]); p.reverse();
+    const out = []; let i = 0; while (i < p.length - 1) { let j = p.length - 1; while (j > i + 1 && !this.recta(p[i], p[j])) j--; out.push(p[j]); i = j; } if (!out.length) out.push([x1, z1]); return out;
+  }
+  choca(x, z) { const r = 0.2; for (let k = 0; k < 2; k++) for (const s of this.sol) { const cx = Math.max(s[0], Math.min(x, s[2])), cz = Math.max(s[1], Math.min(z, s[3])), dx = x - cx, dz = z - cz, d = dx * dx + dz * dz; if (d >= r * r) continue; if (d > 1e-7) { const l = Math.sqrt(d); x = cx + (dx / l) * r; z = cz + (dz / l) * r; } else { const o = [x - s[0], s[2] - x, z - s[1], s[3] - z], m = Math.min(...o); if (m === o[0]) x = s[0] - r; else if (m === o[1]) x = s[2] + r; else if (m === o[2]) z = s[1] - r; else z = s[3] + r; } } const [a, b, e, f] = ISLA; return [Math.max(a + 0.9, Math.min(e - 0.9, x)), Math.max(b + 0.9, Math.min(f - 1, z))]; }
+}

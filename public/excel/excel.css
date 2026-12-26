@@ -91,6 +91,8 @@ body.x {
 .x-btn:hover { transform: translateY(-2px); border-color: var(--x-ink); }
 .x-btn.primary { background: var(--x-ac); border-color: var(--x-ac); color: #fff; }
 .x-btn.primary:hover { background: var(--x-ac-dark); border-color: var(--x-ac-dark); }
+.x-btn.x-casa { border-color: var(--x-ac); color: var(--x-ac-dark); }
+.x-btn.x-casa:hover { border-color: var(--x-ac-dark); }
 
 /* Texto "seleccionado": el resaltado que se pinta al entrar */
 .x h1 em, .x h2 em {

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nicolás Palermo · The house</title>
+  <meta name="description" content="A portfolio you can walk through: a small house where every room is drawn in a different technique and every object is a real project.">
+  <meta property="og:title" content="Nicolás Palermo · The house">
+  <meta property="og:description" content="A portfolio you can walk through. Every room is drawn differently, every object is a project.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://portfolio-nicopal.web.app/interactivo">
+  <meta property="og:image" content="https://portfolio-nicopal.web.app/interactivo/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#a9d8d2">
+  <link rel="canonical" href="https://portfolio-nicopal.web.app/interactivo">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F7B4F'/%3E%3Cpath d='M9 23V9l14 14V9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Bowlby+One&family=Cinzel:wght@500&family=DM+Serif+Display:ital@0;1&family=Grenze+Gotisch:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Newsreader:opsz,wght@6..72,500&family=Quicksand:wght@500;700&family=Space+Grotesk:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/interactivo/casa.css">
+</head>
+<body class="casa" data-estado="carga">
+  <canvas id="lienzo" tabindex="0" aria-label="3D house. Walk with the arrow keys or WASD, press E to open what is in front of you. Every project is also in the list."></canvas>
+  <div id="rotulos" aria-hidden="true"></div>
+
+  <header class="c-top">
+    <a class="c-marca" href="/"><span aria-hidden="true">NP</span><b>Nicolás Palermo</b></a>
+    <nav class="c-ctl" aria-label="Controls">
+      <button type="button" id="bLista" class="c-b txt"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h2M3 10h2M3 15h2M8 5h9M8 10h9M8 15h9"/></svg><span data-es="Proyectos" data-en="Projects">Projects</span><i id="cuenta">0/20</i></button>
+      <div class="c-seg" role="group" id="vistas">
+        <button type="button" data-v="iso" class="on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg></button>
+        <button type="button" data-v="alto"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v14H3zM3 11h7M10 3v14M10 8h7"/></svg></button>
+        <button type="button" data-v="fpv"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.500 10S4.500 4.500 10 4.500 18.500 10 18.500 10 15.500 15.500 10 15.500 1.500 10 1.500 10z"/><circle cx="10" cy="10" r="2.600"/></svg></button>
+      </div>
+      <button type="button" id="bHora" class="c-b"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.500"/><path d="M10 1.500v2.500M10 16v2.500M1.500 10H4M16 10h2.500M4 4l1.700 1.700M14.300 14.300L16 16M16 4l-1.700 1.700M5.700 14.300L4 16"/></svg></button>
+      <button type="button" id="bSon" class="c-b" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.500v-11L6 8z"/><path class="ond" d="M13 7.500q2 2.500 0 5M15.300 5.500q3.500 4.500 0 9"/><path class="mut" d="M13 8l4 4M17 8l-4 4"/></svg></button>
+      <button type="button" id="bIdi" class="c-b let">ES</button>
+    </nav>
+  </header>
+
+  <main class="c-intro" id="intro">
+    <h1>Nicolás Palermo</h1>
+    <p data-es="Trabajo en operaciones financieras y construyo mis propias herramientas. Esta es la casa donde viven: cada objeto es un proyecto y cada cuarto está dibujado con otra técnica." data-en="I work in financial operations and build my own tools. This is the house they live in: every object is a project, and every room is drawn in a different technique.">I work in financial operations and build my own tools. This is the house they live in: every object is a project, and every room is drawn in a different technique.</p>
+    <div class="c-fila">
+      <button type="button" class="c-btn pri" id="bEntrar" disabled><span data-es="Entrar a la casa" data-en="Walk in">Walk in</span></button>
+      <a class="c-btn" href="/" data-es="Ver el portfolio clásico" data-en="See the classic portfolio">See the classic portfolio</a>
+    </div>
+    <p class="c-como" id="como"></p>
+  </main>
+
+  <div class="c-cuarto" id="cuarto" aria-live="polite"><b></b><span></span></div>
+  <button type="button" class="c-accion" id="accion" hidden></button>
+  <div class="c-toast" id="toast" role="status"></div>
+  <div class="c-joy" id="joy" aria-hidden="true"><i></i></div>
+
+  <aside class="c-hoja" id="hoja" role="dialog" aria-labelledby="hojaT" tabindex="-1" hidden>
+    <div class="c-hoja-bar"><span id="hojaR"></span><button type="button" id="bCerrar" class="c-b"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.500 4.500l11 11M15.500 4.500l-11 11"/></svg></button></div>
+    <div class="c-hoja-body" id="hojaC"></div>
+  </aside>
+  <noscript><p class="c-nojs">This page needs JavaScript. The <a href="/">classic portfolio</a> has every project too.</p></noscript>
+
+  <script src="/js/strokefont.js"></script>
+  <script src="/js/projects.js"></script>
+  <script src="/js/demos.js"></script>
+  <script type="module" src="/interactivo/js/app.js"></script>
+</body>
+</html>

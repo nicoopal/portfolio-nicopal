@@ -8,6 +8,22 @@ Portfolio de Nicolás Palermo: 20 proyectos (16 privados) contados por dentro, c
 - Bilingüe (ES / EN). La versión principal (estilo planilla) arranca en inglés y se cambia con el botón de la barra superior.
 - La versión anterior (tarjetas sobre fondo oscuro) sigue en `/v1/`. La dirección vieja `/excel` redirige a la raíz.
 
+## La casa (`/interactivo`)
+
+Una versión del portfolio que se recorre: una casa en 3D donde cada objeto es un proyecto y cada cuarto está dibujado con otra técnica. Motor WebGL 2 propio, sin librerías ni archivos de modelos. Vive en `public/interactivo/` y reusa `projects.js`, `demos.js` y las pieles `s-*`, así que un cambio de texto ahí se ve en las dos versiones.
+
+| Archivo | Qué tiene |
+|---|---|
+| `js/mate.js` | Matrices y el modelador (cajas, cilindros, bordes blandos) |
+| `js/motor.js` | Sombras, geometría, oclusión y el shader `DIB_FS`, con una técnica por cuarto |
+| `js/pintura.js` | Texturas pintadas con canvas; las "vivas" se repintan en marcha |
+| `js/casa.js` | Terreno, muros, muebles, choques, puntos de interés (`punto({...})`) y caminos |
+| `js/personita.js` | El personaje y el gato |
+| `js/app.js` | Cámara, controles, fichas, idioma y el lazo principal |
+| `js/textos.js`, `js/sonido.js` | Fichas que no son proyectos y sonido sintetizado |
+
+Para sumar un proyecto: modelar su objeto en `casa.js` y agregar un `punto` con el mismo id que en `projects.js`. `/interactivo#<id>` abre directo esa ficha.
+
 ## Qué muestra
 
 Cuatro capítulos, más una tarjeta breve con tres proyectos extra.
