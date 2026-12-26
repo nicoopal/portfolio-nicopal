@@ -197,8 +197,20 @@ export function construir(motor, movil) {
   /* ═════ DESCARGAS ═════ */
   /* la máquina que baja cosas + cinta */
   S.at(10.75, 0, 0.35, 0, (m) => { m.obj().c('#35b08c').box(0, 0, 0, 1.6, 1.5, 1.2); m.obj().c('#ffd84a').box(0, 1.5, 0, 1.2, 0.2, 0.9); m.obj().c('#26365e').box(0, 0.35, 0.61, 1.0, 0.72, 0.03); m.obj().c('#ffffff').box(0, 2.06, 0.02, 0.2, 0.3, 0.12); m.push(M.t(0, 1.72, 0.02)); const a = [[-0.26, 0.36], [0.26, 0.36], [0, 0]]; for (const z of [0.06, -0.06]) { const k = a.map((p) => m.vtx(p[0], p[1], z, 0, 0, z, 0, 0)); m.tri(...k); } m.pop(); for (const s of [-1, 1]) { m.obj().f(F.LUZ).c(s > 0 ? '#ff5a4d' : '#8dff7a').box(s * 0.62, 1.2, 0.61, 0.14, 0.14, 0.03).f(0); } }); solC(10.75, 0.35, 1.6, 1.2);
-  S.obj().c('#3b4a6b').box(10.75, 0, 3.3, 0.95, 0.34, 4.7); S.obj().c('#1b2440').box(10.75, 0.34, 3.3, 0.8, 0.03, 4.7); S.obj().c('#ffd84a').box(10.31, 0.34, 3.3, 0.07, 0.07, 4.7); S.box(11.19, 0.34, 3.3, 0.07, 0.07, 4.7); solC(10.75, 3.3, 0.98, 4.7);
-  for (let i = 0; i < 4; i++) din((m) => m.obj().c('#ffffff').t(K.caja).box(0, 0.021, 0, 0.5, 0.42, 0.5).t(), (t, it) => { const u = (t * 0.35 + i * 1.18) % 4.72; it.m = M.mul(M.t(10.75, 0.36, 0.9 + u), M.ry(i * 0.13)); it.oculto = u < 0.1; });
+  S.obj().c('#3b4a6b').box(10.75, 0, 2.9, 0.95, 0.34, 3.9); S.obj().c('#1b2440').box(10.75, 0.34, 2.9, 0.8, 0.03, 3.9); S.obj().c('#ffd84a').box(10.31, 0.34, 2.9, 0.07, 0.07, 3.9); S.box(11.19, 0.34, 2.9, 0.07, 0.07, 3.9); solC(10.75, 2.9, 0.98, 3.9);
+  /* al final de la cinta las cajas saltan a la carpeta de descargas, que las traga y avisa con un tilde */
+  const VC = 0.35, PASO = 1.05, FIN = 3.75, SALTO = 0.8, llega = (t) => ((t - FIN / VC - SALTO) % (PASO / VC) + PASO / VC) % (PASO / VC);
+  for (let i = 0; i < 4; i++) din((m) => m.obj().c('#ffffff').t(K.caja).box(0, 0.021, 0, 0.5, 0.42, 0.5).t(), (t, it) => {
+    const u = (t * VC + i * PASO) % (PASO * 4), k = Math.max(0, (u - FIN) / VC / SALTO), e = 1 - 0.5 * Math.max(0, Math.min(1, (k - 0.5) * 2)); it.oculto = u < 0.1 || k >= 1;
+    it.m = M.chain(M.t(10.75, 0.57 - 0.32 * k + 3 * k * (1 - k), 0.9 + Math.min(u, FIN) + 0.7 * k), M.rx(k * k * (3 - 2 * k) * Math.PI * 2), M.ry(i * 0.13 * (1 - Math.min(1, k))), M.s(e, e, e), M.t(0, -0.231, 0));
+  });
+  din((m) => {
+    m.obj().c('#f2a81d').box(0, 0, -0.37, 1.04, 0.5, 0.05); for (const s of [-1, 1]) m.box(s * 0.5, 0, 0, 0.05, 0.5, 0.74); m.c('#7a4a10').box(0, 0.02, 0, 0.96, 0.03, 0.72);
+    m.obj().c('#ffc23d').box(0, 0, 0.38, 1.12, 0.74, 0.06); m.box(-0.3, 0.74, 0.38, 0.44, 0.12, 0.06);
+    m.obj().c('#ffffff').rod([0, 0.6, 0.42], [0, 0.26, 0.42], 0.03); for (const s of [-1, 1]) m.rod([s * 0.13, 0.39, 0.42], [0, 0.25, 0.42], 0.03); m.rod([-0.2, 0.14, 0.42], [0.2, 0.14, 0.42], 0.03);
+  }, (t, it) => { const a = llega(t), q = Math.exp(-4.5 * a) * Math.sin(a * 17) * 0.2; it.m = M.chain(M.t(10.75, 0, 5.35), M.s(1 + q * 0.5, 1 - q, 1 + q * 0.5)); });
+  din((m) => { m.obj().f(F.LUZ).c('#35d07f').rod([-0.15, 0.02, 0], [-0.04, -0.1, 0], 0.04); m.rod([-0.04, -0.1, 0], [0.18, 0.15, 0], 0.04).f(0); }, (t, it) => { const a = llega(t) / 1.3, e = Math.min(1, a * 6) * Math.min(1, (1 - a) * 5); it.oculto = a >= 1; it.m = M.chain(M.t(10.75, 0.95 + 0.6 * a * (2 - a), 5.35), M.ry(0.7), M.s(Math.max(0.01, e), Math.max(0.01, e), Math.max(0.01, e))); }, { sinSombra: true });
+  solC(10.75, 5.35, 0.98, 0.84);
   punto({ id: 'down', room: 6, pos: [10.75, 2.75, 0.4], st: [9.5, 1.2], caja: [9.9, -0.3, 11.6, 1.0, 2.4] });
   /* invisipal: la pantalla que aparece y desaparece */
   S.at(5.75, 0, 0.3, 0, (m) => { m.obj().c('#26365e').box(0, 0, 0, 0.9, 0.06, 0.5); m.rod([-0.3, 0, 0], [0, 0.8, 0], 0.03); m.rod([0.3, 0, 0], [0, 0.8, 0], 0.03); m.obj().c('#5a6e9a').box(0, 0.78, -0.03, 1.36, 1.02, 0.04, {}); }); const pant = din((m) => { m.obj().f(F.LUZ).pic(5.75, 1.29, 0.32, 1.26, 0.92, K.prompter); }, (t, it) => { it.oculto = Math.sin(t * 1.1) < -0.62 || (Math.sin(t * 1.1) < -0.45 && (t * 14 % 2) < 1); }, { sinSombra: true }); void pant; solC(5.75, 0.3, 1.2, 0.5);
@@ -227,7 +239,7 @@ export function construir(motor, movil) {
   /* lámpara del Santísimo, siempre encendida */
   deco('cN', (m) => { m.obj().c('#d4a84a').rod([-16.12, 2.62, 5.08], [-16.12, 2.62, 5.72], 0.02); m.rod([-16.12, 2.3, 5.7], [-16.12, 2.62, 5.7], 0.008); m.push(M.t(0, -0.1, 0)); m.obj().c('#d4a84a').torus(-16.12, 2.34, 5.7, 0.09, 0.014, 16, 6); m.lathe(-16.12, 2.08, 5.7, [[0, 0], [0.05, 0.02], [0.09, 0.08]], 14); m.obj().f(F.LUZ).c('#ff2f2f').cyl(-16.12, 2.16, 5.7, 0.085, 0.095, 0.17, 14).f(0).pop();
     /* Sagrado Corazón y bandera pontificia */
-    m.obj().pic(-19.2, 3.0, 5.1, 0.98, 0.98, K.corazon); m.obj().c('#d4a84a').rod([-16.35, 4.02, 5.12], [-15.25, 4.02, 5.12], 0.025); m.obj().pic(-15.8, 3.36, 5.1, 0.9, 1.26, K.vaticano); });
+    m.obj().pic(-19.2, 3.0, 5.1, 0.98, 0.98, K.corazon); m.obj().c('#d4a84a').rod([-16.35, 4.02, 5.12], [-15.25, 4.02, 5.12], 0.025); m.obj().pic(-15.8, 3.48, 5.1, 1.06, 1.06, K.vaticano); });
   luz(7, -16.12, 2.1, 5.95, 1.8, [1.0, 0.18, 0.14], 1);
   /* Nuestra Señora, con corona de doce estrellas, rosas y velas votivas */
   S.at(-15.68, 0, 5.56, -0.12, (m) => {

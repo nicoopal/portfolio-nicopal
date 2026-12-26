@@ -41,7 +41,58 @@ const P = {
   pasto(x) { const r = rng(17); R(x, '#7db85c', 0, 0, N, N); for (let i = 0; i < 60; i++) { x.fillStyle = r() > 0.5 ? 'rgba(150,205,95,.30)' : 'rgba(60,130,75,.22)'; x.beginPath(); x.ellipse(r() * N, r() * N, 20 + r() * 50, 12 + r() * 26, r() * 3, 0, 7); x.fill(); } for (let i = 0; i < 210; i++) { const a = r() * N, b = r() * N; L(x, r() > 0.4 ? 'rgba(48,112,62,.65)' : 'rgba(196,230,120,.7)', 3, [a, b], [a + r() * 8 - 4, b - 9 - r() * 9]); } },
   tierra(x) { const r = rng(19); R(x, '#a8714a', 0, 0, N, N); R(x, '#8c5638', 0, 170, N, 170); R(x, '#6f4231', 0, 340, N, 172); for (let i = 0; i < 70; i++) { x.fillStyle = r() > 0.5 ? 'rgba(255,220,170,.28)' : 'rgba(50,22,20,.25)'; x.beginPath(); x.ellipse(r() * N, r() * N, 8 + r() * 20, 5 + r() * 9, 0, 0, 7); x.fill(); } },
   frontal(x) { R(x, '#fffaf0', 0, 0, N, N); R(x, '#d4a84a', 0, 0, N, 44); R(x, '#d4a84a', 0, 480, N, 32); for (let i = 0; i < 26; i++) R(x, '#a3261f', i * 20, 44, 10, 26); for (const u of [18, 118, 384, 484]) R(x, '#d4a84a', u - 5, 70, 10, 410); C(x, '#d4a84a', 256, 274, 128); C(x, '#a3261f', 256, 274, 112); T(x, 'IHS', 256, 330, `700 118px ${F.serif}`, '#ffe9a8', 'center'); R(x, '#ffe9a8', 250, 172, 12, 66); R(x, '#ffe9a8', 232, 190, 48, 12); for (const a of [-0.5, 0, 0.5]) L(x, '#ffe9a8', 7, [256 + a * 40, 346], [256 + a * 12, 374]); },
-  vaticano(x) { R(x, '#ffd91a', 0, 0, 256, N); R(x, '#ffffff', 256, 0, 256, N); const llave = (s, c, o) => { x.save(); x.translate(256, 300); x.rotate(s * 0.72); for (const [k, w] of [[o, 34], [c, 20]]) { x.strokeStyle = k; x.lineWidth = w; x.lineCap = 'butt'; x.beginPath(); x.moveTo(0, 150); x.lineTo(0, -120); x.stroke(); x.beginPath(); x.arc(0, 176, 32, 0, 7); x.stroke(); x.beginPath(); x.moveTo(0, -112); x.lineTo(-s * 58, -112); x.moveTo(0, -72); x.lineTo(-s * 58, -72); x.stroke(); } x.restore(); }; llave(-1, '#c9ced6', '#4a4f5c'); llave(1, '#e0a11b', '#6b4710'); L(x, '#b3201f', 12, [190, 402], [256, 440], [322, 402]); /* tiara */ x.fillStyle = '#fffdf2'; x.strokeStyle = '#6b4710'; x.lineWidth = 8; x.beginPath(); x.moveTo(196, 176); x.quadraticCurveTo(190, 60, 256, 42); x.quadraticCurveTo(322, 60, 316, 176); x.closePath(); x.fill(); x.stroke(); for (const [y, w] of [[160, 124], [120, 118], [82, 92]]) { R(x, '#d99a14', 256 - w / 2, y, w, 16); for (let i = 0; i < 5; i++) C(x, i & 1 ? '#b3201f' : '#d99a14', 256 - w / 2 + 8 + (i * (w - 16)) / 4, y - 5, 8); } R(x, '#d99a14', 251, 8, 10, 36); R(x, '#d99a14', 241, 18, 30, 9); },
+  /* bandera cuadrada; el escudo sigue el de la Ciudad del Vaticano: llave de oro hacia la derecha, de plata hacia la izquierda, cordón rojo y tiara */
+  vaticano(x) {
+    R(x, '#ffe000', 0, 0, 256, N); R(x, '#fffefa', 256, 0, 256, N);
+    const O = ['#eda90c', '#9a6405', '#ffd75e'], A = ['#98a0ab', '#59606c', '#d5dae0'], B = '#1d150c';
+    const f = (c, w, fn) => { x.beginPath(); fn(); x.fillStyle = c; x.fill('evenodd'); if (w) { x.strokeStyle = B; x.lineWidth = w * 1.8; x.stroke(); } };
+    const pol = (p) => { p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.closePath(); };
+    x.save(); x.translate(384, 262); x.scale(0.96, 0.96); x.translate(-130, -165); x.lineJoin = x.lineCap = 'round';
+    /* llaves: el eje es vertical, con el anillo abajo y el paletón arriba a la derecha */
+    const llave = (s, [c, o, l], [c2]) => {
+      x.save(); x.translate(130, 169); x.scale(s, 1); x.rotate(0.87);
+      const d = [[4, -121], [17, -121], [17, -112], [24, -112], [24, -121], [45, -121], [45, -108], [36, -108], [36, -96], [45, -96], [45, -82], [24, -82], [24, -91], [17, -91], [17, -82], [4, -82]];
+      f(o, 1.5, () => pol(d.map(([a, b]) => [a + 5, b + 4]))); f(c, 1.5, () => pol(d));
+      f(c, 1.5, () => x.rect(-5, -126, 10, 160)); R(x, l, -3, -124, 2.5, 156); R(x, o, 2, -124, 2.5, 156);
+      f(c2, 1.5, () => x.arc(0, -134, 5, 0, 7)); f(c2, 1.5, () => x.roundRect(-7, -129, 14, 6, 2)); f(c, 1.5, () => x.roundRect(-7, -76, 14, 6, 2));
+      f(c, 1.5, () => pol([[-6, -18], [-11, -30], [-4, -26], [0, -33], [4, -26], [11, -30], [6, -18]]));
+      f(c, 1.5, () => { x.moveTo(-6, 16); x.quadraticCurveTo(-13, 32, -7, 46); x.lineTo(7, 46); x.quadraticCurveTo(13, 32, 6, 16); x.closePath(); }); f(o, 0, () => x.ellipse(2, 33, 3.5, 9, 0, 0, 7));
+      f(c2, 1.5, () => x.roundRect(-9, 45, 18, 6, 2)); f(c2, 1.5, () => x.roundRect(-11, 50, 22, 6, 2));
+      for (const a of [0, 1.571, 3.142]) f(c, 1.5, () => x.arc(Math.cos(a) * 34, 84 + Math.sin(a) * 34, 5, 0, 7));
+      f(o, 1.5, () => x.arc(3, 87, 29, 0, 7)); f(c, 1.8, () => x.arc(0, 84, 29, 0, 7));
+      x.strokeStyle = l; x.lineWidth = 2.5; x.beginPath(); x.arc(0, 84, 25.5, 2.4, 4.6); x.stroke();
+      const q = [0, 1, 2, 3].map((i) => [Math.cos(i * 1.571 + 0.785) * 10.5, 84 + Math.sin(i * 1.571 + 0.785) * 10.5]);
+      for (const [a, b] of q) { C(x, B, a, b, 11.6); } for (const [a, b] of q) C(x, '#fffefa', a, b, 9.4);
+      for (const [a, b] of [[0, 84], ...q]) f(c, 1.2, () => x.arc(a, b, 4.2, 0, 7));
+      x.restore();
+    };
+    llave(-1, A, O); llave(1, O, A);
+    /* cordón trenzado con sus borlas */
+    const soga = (fn) => { for (const [c, w, g] of [['#4d0a10', 7, []], ['#c9202c', 4.8, []], ['#7a0f18', 4.8, [1.4, 4]]]) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = g.length ? 'butt' : 'round'; x.setLineDash(g); x.beginPath(); fn(); x.stroke(); } x.setLineDash([]); };
+    for (const s of [-1, 1]) soga(() => { x.moveTo(130 + s * 6, 170); x.quadraticCurveTo(130 + s * 24, 214, 130 + s * 58, 232); x.quadraticCurveTo(130 + s * 78, 248, 130 + s * 56, 256); x.quadraticCurveTo(130 + s * 30, 261, 130, 261); });
+    soga(() => { x.moveTo(117, 173); x.quadraticCurveTo(130, 160, 143, 173); }); soga(() => { x.moveTo(130, 168); x.lineTo(130, 290); });
+    for (const [a, b] of [[138, 288], [127, 294]]) { f('#c9202c', 1.6, () => { x.moveTo(a - 5, b); x.quadraticCurveTo(a, b - 7, a + 5, b); x.quadraticCurveTo(a + 11, b + 14, a + 11, b + 28); x.quadraticCurveTo(a, b + 32, a - 11, b + 28); x.quadraticCurveTo(a - 11, b + 14, a - 5, b); }); for (const u of [-5, 0, 5]) L(x, '#7a0f18', 1.4, [a + u * 0.6, b + 8], [a + u, b + 27]); }
+    /* ínfulas: las dos cintas blancas que cuelgan de la tiara */
+    const cruz = (a, b, g) => { x.save(); x.translate(a, b); x.rotate(g); R(x, O[1], -1.8, -6, 3.6, 12); R(x, O[1], -6, -1.8, 12, 3.6); x.restore(); };
+    for (const s of [-1, 1]) {
+      x.save(); x.translate(130, 0); x.scale(s, 1);
+      const cinta = () => { x.moveTo(13, 108); x.quadraticCurveTo(24, 146, 42, 150); x.quadraticCurveTo(54, 148, 48, 110); x.quadraticCurveTo(42, 66, 60, 63); x.quadraticCurveTo(70, 64, 78, 76); };
+      x.lineCap = 'butt'; for (const [c, w] of [[B, 19], [O[0], 14.4], ['#fffefa', 8.5]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); cinta(); x.stroke(); }
+      x.lineCap = 'round'; cruz(22, 129, -0.4); cruz(49, 110, -0.1); cruz(59, 64, 0.1);
+      x.save(); x.translate(77, 75); x.rotate(-0.68); f(O[0], 1.5, () => pol([[-9, 0], [9, 0], [11, 14], [-11, 14]])); for (const u of [-6, -2, 2, 6]) L(x, O[1], 1.2, [u, 3], [u * 1.15, 13]); x.restore(); x.restore();
+    }
+    /* tiara de tres coronas */
+    f('#fffefa', 1.8, () => { x.moveTo(108, 108); x.bezierCurveTo(92, 78, 98, 40, 130, 33); x.bezierCurveTo(162, 40, 168, 78, 152, 108); x.quadraticCurveTo(130, 116, 108, 108); });
+    for (const [y, w] of [[54, 25], [76, 31], [99, 27]]) {
+      for (let i = -2; i <= 2; i++) { const a = 130 + i * w * 0.46, b = y - 4 + (4 - i * i) * 0.8; f(O[0], 1.2, () => pol([[a - 5, b], [a - 5.5, b - 7], [a - 2, b - 6], [a, b - 12], [a + 2, b - 6], [a + 5.5, b - 7], [a + 5, b]])); }
+      f(O[0], 1.5, () => { x.moveTo(130 - w, y - 5); x.quadraticCurveTo(130, y + 3, 130 + w, y - 5); x.lineTo(130 + w - 1, y + 4); x.quadraticCurveTo(130, y + 13, 131 - w, y + 4); x.closePath(); });
+      for (let i = -2; i <= 2; i++) C(x, i & 1 ? '#c9202c' : '#2f62a8', 130 + i * w * 0.4, y + 3.6 - i * i * 0.9, 2);
+    }
+    f(O[0], 1.5, () => x.arc(130, 30, 5, 0, 7)); f(O[0], 1.2, () => pol([[128, 26], [128, 19], [122, 19], [122, 15], [128, 15], [128, 9], [132, 9], [132, 15], [138, 15], [138, 19], [132, 19], [132, 26]]));
+    x.restore();
+    /* pliegues suaves de la tela */
+    const g = x.createLinearGradient(0, 0, N, 40); for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, i & 1 ? 'rgba(70,50,20,.10)' : 'rgba(70,50,20,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+  },
   corazon(x) { R(x, '#d4a84a', 0, 0, N, N); R(x, '#5a3217', 22, 22, 468, 468); R(x, '#173a6e', 38, 38, 436, 436); for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283, b = a + 0.13; POLI(x, '#f2c14e', [[256, 280], [256 + Math.cos(a) * 208, 280 + Math.sin(a) * 190], [256 + Math.cos(b) * 208, 280 + Math.sin(b) * 190]]); } POLI(x, '#ff8a1f', [[206, 206], [222, 130], [242, 168], [256, 104], [272, 168], [292, 130], [306, 206]]); R(x, '#5a3217', 247, 58, 18, 104); R(x, '#5a3217', 222, 84, 68, 18); x.fillStyle = '#c81e2b'; x.strokeStyle = '#5c0b12'; x.lineWidth = 9; x.beginPath(); x.moveTo(256, 424); x.bezierCurveTo(96, 320, 130, 176, 214, 190); x.quadraticCurveTo(246, 196, 256, 224); x.quadraticCurveTo(266, 196, 298, 190); x.bezierCurveTo(382, 176, 416, 320, 256, 424); x.fill(); x.stroke(); for (let i = 0; i < 9; i++) { const u = 152 + i * 26; L(x, '#3e6b2c', 9, [u - 12, 292 + (i & 1) * 14], [u + 16, 306 - (i & 1) * 14]); L(x, '#3e6b2c', 6, [u, 296], [u + 4, 274]); } L(x, '#ffd9d2', 10, [312, 336], [336, 352]); },
   viacrucis(x) { const n = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV']; R(x, '#6b3a22', 0, 0, N, N); n.forEach((s, i) => { const a = (i % 4) * 128, b = ((i / 4) | 0) * 128; R(x, '#d4a84a', a + 5, b + 4, 118, 120); R(x, '#fff3d6', a + 14, b + 13, 100, 102); R(x, '#7d1f2b', a + 57, b + 20, 14, 56); R(x, '#7d1f2b', a + 42, b + 34, 44, 13); T(x, s, a + 64, b + 108, `700 34px ${F.serif}`, '#3b2015', 'center', 92); }); },
   marquesina(x) { R(x, '#ffc23d', 0, 0, N, N); for (let i = 0; i < 12; i++) POLI(x, '#ff8a3d', [[256, 256], [i * 60 - 80, 0], [i * 60 - 50, 0]]); T(x, tx('CIERRE DE MES', 'MONTH-END'), 256, 284, `${en() ? 72 : 58}px ${F.ris}`, '#1d0d38', 'center', 490); },
